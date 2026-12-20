@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 05: Production Error Handling in .NET (`IExceptionHandler`, RFC 9457 `ProblemDetails`, Result Pattern &amp; Structured Logging)</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-05-production-error-handling-in-net-iexceptionhandler-rfc-9457-problemdetails-result-pattern-structured-logging">Unit 05: Production Error Handling in .NET (<code dir="ltr">IExceptionHandler</code>, RFC 9457 <code dir="ltr">ProblemDetails</code>, Result Pattern &amp; Structured Logging)</h1>
+<blockquote>
+<p><strong>Official Source Basis:</strong> Microsoft Learn — <em>Handle errors in ASP.NET Core</em><br/>
+<strong>Target Stack:</strong> ASP.NET Core (.NET 8/9/10) · <code dir="ltr">IExceptionHandler</code> · <code dir="ltr">ProblemDetails</code> · <code dir="ltr">ILogger</code> / Serilog · SQL Server</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>السؤال السابع في البوست هو: <strong>"إزاي تتعامل مع الـ <bdi dir="ltr">Errors</bdi> بشكل صحيح؟"</strong> — وهو من أكثر النقاط التي تفرّق فوراً بين <bdi dir="ltr">Junior</bdi> يكتب <code dir="ltr">try { DoWork(); } catch (Exception ex) { return BadRequest(ex.Message); }</code> وبين <bdi dir="ltr">Senior</bdi> يبني <bdi dir="ltr">APIs</bdi> مستقرة وآمنة! استناداً إلى وثائق <strong>Microsoft Learn (<code dir="ltr">Handle errors in ASP.NET Core</code>)</strong>:</p>
+<ul>
+<li><strong>التمييز الذهبي بين نوعين من الأخطاء:</strong></li>
+<li><strong><bdi dir="ltr">Expected Business / Domain Failures</bdi> (فشل متوقع — مثل "الرصيد غير كافٍ" أو "البريد مستخدم مسبقاً"):</strong> لا داعي لرمي <code dir="ltr">Exception</code> ثقيل (الـ <bdi dir="ltr">Exceptions</bdi> للظروف الاستثنائية فقط!)؛ المعيار الحديث في .<bdi dir="ltr">NET</bdi> هو <strong><code dir="ltr">Result&lt;T&gt;</code> Pattern</strong> (يرجع <code dir="ltr">Success(value)</code> أو <code dir="ltr">Failure(errorCode, message)</code> بسرعة فائقة وكود صريح!).</li>
+<li><strong><bdi dir="ltr">Unexpected / Infrastructure Exceptions</bdi> (أخطاء غير متوقعة — مثل انقطاع <bdi dir="ltr">SQL Server</bdi> أو <code dir="ltr">SqlException</code> أو <code dir="ltr">NullReferenceException</code>):</strong> تلتقطها طبقة <strong>Global Exception Handling</strong> واحدة مركزية (<code dir="ltr">IExceptionHandler</code> المدمج منذ <strong>.NET 8+</strong>) بدلاً من تكرار <code dir="ltr">try/catch</code> في كل <bdi dir="ltr">Controller</bdi>!</li>
+<li><strong>معيار استجابة الأخطاء الموحد — <bdi dir="ltr">RFC 9457</bdi> (<code dir="ltr">ProblemDetails</code>):</strong></li>
+<li>بدلاً من أن يرجع كل <bdi dir="ltr">Endpoint</bdi> شكل <bdi dir="ltr">JSON</bdi> مختلف للخطأ، تدعم <bdi dir="ltr">ASP.NET Core</bdi> رسمياً معيار <strong><code dir="ltr">application/problem+json</code></strong> (<code dir="ltr">type</code>, <code dir="ltr">title</code>, <code dir="ltr">status</code>, <code dir="ltr">detail</code>, <code dir="ltr">traceId</code>) عبر <code dir="ltr">builder.Services.AddProblemDetails()</code>.</li>
+<li><strong>قاعدة الأمان الذهبية (<bdi dir="ltr">Never Leak Internals in Production</bdi>!):</strong></li>
+<li><strong>ممنوع تماماً</strong> إرسال <code dir="ltr">ex.StackTrace</code> أو <code dir="ltr">ex.InnerException.Message</code> أو رسائل <bdi dir="ltr">SQL</bdi> الخام (التي تكشف أسماء الجداول والأعمدة!) للمستخدم النهائي في بيئة الإنتاج!</li>
+<li>سجّل التفاصيل الكاملة (مع <code dir="ltr">TraceId</code> / <code dir="ltr">CorrelationId</code>) في <strong>Structured Logging (<code dir="ltr">ILogger</code> / Serilog / OpenTelemetry)</strong>، وأرسل للمستخدم رسالة نظيفة مع <code dir="ltr">traceId</code> لكي يستطيع فريق الدعم إيجاد الخطأ في ثانية!</li>
+<li><strong>تحويل أخطاء <bdi dir="ltr">SQL Server</bdi> (<code dir="ltr">SqlException.Number</code>) إلى <bdi dir="ltr">HTTP Status Codes</bdi> صحيحة:</strong></li>
+<li><code dir="ltr">2601</code> / <code dir="ltr">2627</code> (Unique Constraint Violation): -&gt; <strong><code dir="ltr">409 Conflict</code></strong>!</li>
+<li><code dir="ltr">547</code> (FK / CHECK Constraint Violation): -&gt; <strong><code dir="ltr">400 Bad Request</code> / <code dir="ltr">409 Conflict</code></strong>!</li>
+<li><code dir="ltr">-2</code> (Command Timeout) / <code dir="ltr">1205</code> (Deadlock Victim): -&gt; <strong><code dir="ltr">503 Service Unavailable</code></strong> (مع <bdi dir="ltr">Transient Retry</bdi> باستخدام <strong>Polly / <code dir="ltr">Microsoft.Extensions.Resilience</code></strong>!).</li>
+</ul>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Common Misconceptions Corrected</bdi> (تصحيحات حرجة لسوق العمل):</strong>
+1. <strong>كارثة "ابتلاع الأخطاء" (<code dir="ltr">Swallowing Exceptions</code>):</strong> كتابة <code dir="ltr">catch (Exception) { return null; }</code> أو <code dir="ltr">catch { }</code> بدون تسجيل (<code dir="ltr">LogError</code>) تُخفي الأخطاء القاتلة وتجعل الـ <bdi dir="ltr">Debugging</bdi> في الإنتاج كابوساً!
+2. <strong>الفرق القاتل بين <code dir="ltr">throw;</code> و <code dir="ltr">throw ex;</code> في <bdi dir="ltr">C#:</bdi></strong> كتابة <strong><code dir="ltr">throw ex;</code></strong> داخل <code dir="ltr">catch</code> <strong>تمسح الـ <bdi dir="ltr">Original Stack Trace</bdi></strong> وتجعله يبدأ من سطر الـ <code dir="ltr">catch</code>، فتضيع معرفة السطر الحقيقي الذي وقع فيه الخطأ! الصحيح دائماً هو <strong><code dir="ltr">throw;</code></strong> (للحفاظ على الـ <bdi dir="ltr">Stack Trace</bdi> الأصلي كاملاً)!</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إنك راكب <strong>طائرة</strong> وحصل عطل فني في حساس الوقود:</p>
+<ul>
+<li><strong>الطريقة السيئة (<bdi dir="ltr">Leaking Internals</bdi>):</strong> الكابتن يمسك الميكروفون ويقول للركاب: <code dir="ltr">"NullReferenceException at EngineFuelSensor.cs line 412, Table dbo.FuelTanks locked!"</code> -&gt; الركاب يصابوا بالذعر والهاكر يعرف تفاصيل الطائرة!</li>
+<li><strong>الطريقة السيئة التانية (<bdi dir="ltr">Swallowing Errors</bdi>):</strong> الكابتن يطفي لمبة الإنذار وما يسجلش حاجة في الصندوق الأسود -&gt; الطائرة تقع ومحدش يعرف ليه!</li>
+<li><strong>الطريقة الاحترافية (<code dir="ltr">IExceptionHandler</code> + <code dir="ltr">ProblemDetails</code> + Structured Logging):</strong> الصندوق الأسود (<code dir="ltr">ILogger / Serilog</code>) يسجل كل تفاصيل العطل بالمللي ثانية مع رقم مرجعي (<code dir="ltr">traceId: #A92F</code>)، بينما الكابتن يقول للركاب بهدوء: <code dir="ltr">"نعتذر، حدث عطل تقني مؤقت (رقم المرجع #A92F) وجارٍ التعامل معه"</code>!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-modern-global-exception-handler-in-net-8910-iexceptionhandler-problemdetails" style="text-align: right;">3.1 Modern Global Exception Handler in .NET 8/9/10 (<code dir="ltr">IExceptionHandler</code> + <code dir="ltr">ProblemDetails</code>)</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.AspNetCore.Diagnostics</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.AspNetCore.Mvc</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.Data.SqlClient</span><span class="p">;</span>
+
+<span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nf">GlobalExceptionHandler</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ILogger</span><span class="o">&lt;</span><span class="n">GlobalExceptionHandler</span><span class="o">&gt;</span><span class="w"> </span><span class="n">logger</span><span class="p">,</span>
+<span class="w">    </span><span class="n">IProblemDetailsService</span><span class="w"> </span><span class="n">problemDetailsService</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IExceptionHandler</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">ValueTask</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">TryHandleAsync</span><span class="p">(</span>
+<span class="w">        </span><span class="n">HttpContext</span><span class="w"> </span><span class="n">httpContext</span><span class="p">,</span>
+<span class="w">        </span><span class="n">Exception</span><span class="w"> </span><span class="n">exception</span><span class="p">,</span>
+<span class="w">        </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">ct</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// تحويل الأخطاء المعروفة (بما فيها SQL Server Error Numbers) إلى Status Code مناسب</span>
+<span class="w">        </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">statusCode</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">title</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">exception</span><span class="w"> </span><span class="k">switch</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="n">KeyNotFoundException</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">StatusCodes</span><span class="p">.</span><span class="n">Status404NotFound</span><span class="p">,</span><span class="w"> </span><span class="s">"Resource not found"</span><span class="p">),</span>
+<span class="w">            </span><span class="n">ArgumentException</span><span class="w">    </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">StatusCodes</span><span class="p">.</span><span class="n">Status400BadRequest</span><span class="p">,</span><span class="w"> </span><span class="s">"Invalid request data"</span><span class="p">),</span>
+<span class="w">            </span><span class="n">SqlException</span><span class="w"> </span><span class="n">sqlEx</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="n">sqlEx</span><span class="p">.</span><span class="n">Number</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="mi">2601</span><span class="w"> </span><span class="k">or</span><span class="w"> </span><span class="mi">2627</span>
+<span class="w">                                 </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">StatusCodes</span><span class="p">.</span><span class="n">Status409Conflict</span><span class="p">,</span><span class="w"> </span><span class="s">"Duplicate record conflict"</span><span class="p">),</span>
+<span class="w">            </span><span class="n">SqlException</span><span class="w"> </span><span class="n">sqlEx</span><span class="w"> </span><span class="k">when</span><span class="w"> </span><span class="n">sqlEx</span><span class="p">.</span><span class="n">Number</span><span class="w"> </span><span class="k">is</span><span class="w"> </span><span class="o">-</span><span class="mi">2</span><span class="w"> </span><span class="k">or</span><span class="w"> </span><span class="mi">1205</span>
+<span class="w">                                 </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">StatusCodes</span><span class="p">.</span><span class="n">Status503ServiceUnavailable</span><span class="p">,</span><span class="w"> </span><span class="s">"Database temporarily busy"</span><span class="p">),</span>
+<span class="w">            </span><span class="n">_</span><span class="w">                    </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">StatusCodes</span><span class="p">.</span><span class="n">Status500InternalServerError</span><span class="p">,</span><span class="w"> </span><span class="s">"An unexpected error occurred"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">};</span>
+
+<span class="w">        </span><span class="c1">// تسجيل هيكلي كامل في السجلات (بدون كشف StackTrace للعميل!)</span>
+<span class="w">        </span><span class="n">logger</span><span class="p">.</span><span class="n">LogError</span><span class="p">(</span><span class="n">exception</span><span class="p">,</span>
+<span class="w">            </span><span class="s">"Unhandled error {StatusCode} on {Method} {Path} [TraceId: {TraceId}]"</span><span class="p">,</span>
+<span class="w">            </span><span class="n">statusCode</span><span class="p">,</span><span class="w"> </span><span class="n">httpContext</span><span class="p">.</span><span class="n">Request</span><span class="p">.</span><span class="n">Method</span><span class="p">,</span><span class="w"> </span><span class="n">httpContext</span><span class="p">.</span><span class="n">Request</span><span class="p">.</span><span class="n">Path</span><span class="p">,</span><span class="w"> </span><span class="n">httpContext</span><span class="p">.</span><span class="n">TraceIdentifier</span><span class="p">);</span>
+
+<span class="w">        </span><span class="n">httpContext</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">StatusCode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">statusCode</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">problemDetailsService</span><span class="p">.</span><span class="n">TryWriteAsync</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">ProblemDetailsContext</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="n">HttpContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">httpContext</span><span class="p">,</span>
+<span class="w">            </span><span class="n">ProblemDetails</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ProblemDetails</span>
+<span class="w">            </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">statusCode</span><span class="p">,</span>
+<span class="w">                </span><span class="n">Title</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">title</span><span class="p">,</span>
+<span class="w">                </span><span class="n">Instance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">httpContext</span><span class="p">.</span><span class="n">Request</span><span class="p">.</span><span class="n">Path</span><span class="p">,</span>
+<span class="w">                </span><span class="n">Extensions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">[</span><span class="s">"traceId"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">httpContext</span><span class="p">.</span><span class="n">TraceIdentifier</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">});</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 dir="ltr" id="32-the-resultt-pattern-for-expected-domain-failures-zero-exception-overhead" style="text-align: right;">3.2 The <code dir="ltr">Result&lt;T&gt;</code> Pattern for Expected Domain Failures (Zero Exception Overhead!)</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">record</span><span class="w"> </span><span class="nf">Error</span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">Code</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">Message</span><span class="p">);</span>
+
+<span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Result</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">IsSuccess</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="n">T</span><span class="o">?</span><span class="w"> </span><span class="n">Value</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="n">Error</span><span class="o">?</span><span class="w"> </span><span class="n">Error</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">private</span><span class="w"> </span><span class="nf">Result</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">isSuccess</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="o">?</span><span class="w"> </span><span class="k">value</span><span class="p">,</span><span class="w"> </span><span class="n">Error</span><span class="o">?</span><span class="w"> </span><span class="n">error</span><span class="p">)</span>
+<span class="w">        </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">IsSuccess</span><span class="p">,</span><span class="w"> </span><span class="n">Value</span><span class="p">,</span><span class="w"> </span><span class="n">Error</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">isSuccess</span><span class="p">,</span><span class="w"> </span><span class="k">value</span><span class="p">,</span><span class="w"> </span><span class="n">error</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Success</span><span class="p">(</span><span class="n">T</span><span class="w"> </span><span class="k">value</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">new</span><span class="p">(</span><span class="k">true</span><span class="p">,</span><span class="w"> </span><span class="k">value</span><span class="p">,</span><span class="w"> </span><span class="k">null</span><span class="p">);</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">static</span><span class="w"> </span><span class="n">Result</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Failure</span><span class="p">(</span><span class="n">Error</span><span class="w"> </span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">new</span><span class="p">(</span><span class="k">false</span><span class="p">,</span><span class="w"> </span><span class="k">default</span><span class="p">,</span><span class="w"> </span><span class="n">error</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>بهذا الشكل، رفض سحب رصيد غير كافٍ يرجع <code dir="ltr">Result&lt;decimal&gt;.Failure(new Error("INSUFFICIENT_FUNDS", "Account balance is insufficient."))</code> بـ <strong>صفر تكلفة لـ <bdi dir="ltr">Stack Unwinding</bdi></strong> وبوضوح تام في توقيع الدالة!</p>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li><strong><bdi dir="ltr">Structured Logging vs String Interpolation</bdi> (مهم جداً في .<bdi dir="ltr">NET</bdi>!):</strong></li>
+<li><strong>خطأ شائع:</strong> <code dir="ltr">logger.LogError($"Failed for order {orderId}");</code> -&gt; يخسر الهيكلية فلا يمكنك البحث في <bdi dir="ltr">Kibana/Seq</bdi> بـ <code dir="ltr">orderId == 501</code>، كما يخصص <bdi dir="ltr">String</bdi> في الذاكرة حتى لو الـ <bdi dir="ltr">Log Level</bdi> معطّل!</li>
+<li><strong>الصح:</strong> <code dir="ltr">logger.LogError(ex, "Failed processing order {OrderId} for tenant {TenantId}", orderId, tenantId);</code> -&gt; يخزّن <code dir="ltr">OrderId</code> و <code dir="ltr">TenantId</code> كحقول <bdi dir="ltr">JSON</bdi> قابلة للبحث والفلترة والـ <bdi dir="ltr">Alerting</bdi>!</li>
+<li><strong>التعامل مع الأخطاء العابرة (<bdi dir="ltr">Transient Faults</bdi> — <bdi dir="ltr">Retry with Exponential Backoff + Jitter</bdi>):</strong>
+   في السحابة و <bdi dir="ltr">SQL Server</bdi>، قد تحدث أخطاء مؤقتة لجزء من الثانية (مثل <bdi dir="ltr">Deadlock</bdi> <code dir="ltr">1205</code> أو <bdi dir="ltr">Network Blip</bdi>). بدلاً من الفشل الفوري، استخدم <strong><code dir="ltr">Microsoft.Extensions.Resilience</code> (Polly v8)</strong> أو <bdi dir="ltr">EF Core</bdi> <code dir="ltr">EnableRetryOnFailure()</code> لإعادة المحاولة 3 مرات بفاصل متزايد مع <bdi dir="ltr">Jitter</bdi> عشوائي!</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-exceptions-vs-result-pattern-resultt" style="text-align: right;">5.1 Exceptions vs Result Pattern (<code dir="ltr">Result&lt;T&gt;</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>المعيار</th>
+<th>Exceptions (<code dir="ltr">throw new Exception()</code>)</th>
+<th>Result Pattern (<code dir="ltr">Result&lt;T&gt;</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>الأداء</strong></td>
+<td>مكلف نسبياً (جمع <bdi dir="ltr">Stack Trace + Stack Unwinding</bdi>)</td>
+<td><strong>فائق السرعة (كائن عادي)</strong></td>
+</tr>
+<tr>
+<td><strong>الوضوح في توقيع الدالة</strong></td>
+<td>مخفي (المتصل لا يعرف ماذا قد يُرمى)</td>
+<td><strong>صريح 100%</strong> (يجبر المتصل على معالجة الفشل)</td>
+</tr>
+<tr>
+<td><strong>متى تستخدمه؟</strong></td>
+<td><strong>الأخطاء غير المتوقعة / البنية التحتية</strong> (DB down, IO, Bugs)</td>
+<td><strong>فشل قواعد العمل المتوقع</strong> (Validation, Not Found, Insufficient Funds)</td>
+</tr>
+<tr>
+<td><strong>التقاطه في <bdi dir="ltr">ASP.NET Core</bdi></strong></td>
+<td><code dir="ltr">IExceptionHandler</code> المركزي</td>
+<td>تحويل مباشر إلى <code dir="ltr">400</code>/<code dir="ltr">404</code>/<code dir="ltr">409</code> <code dir="ltr">ProblemDetails</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> استخدم <strong><code dir="ltr">Result&lt;T&gt;</code></strong> لأخطاء قواعد العمل المتوقعة (<bdi dir="ltr">Control Flow</bdi>)، واحتفظ بالـ <strong><code dir="ltr">Exceptions</code></strong> + <strong><code dir="ltr">IExceptionHandler</code></strong> للأخطاء الاستثنائية الحقيقية وأعطال البنية التحتية!</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong><code dir="ltr">IExceptionHandler</code> (.NET 8+):</strong> واجهة رسمية في <bdi dir="ltr">ASP.NET Core</bdi> لمعالجة الاستثناءات عالمياً بشكل مركزي قابل للتسلسل (<bdi dir="ltr">Chaining</bdi>) والـ <bdi dir="ltr">DI.</bdi></li>
+<li><strong>RFC 9457 (<code dir="ltr">ProblemDetails</code>):</strong> معيار عالمي موحد لصيغة <bdi dir="ltr">JSON</bdi> لأخطاء <bdi dir="ltr">HTTP APIs</bdi> (<code dir="ltr">application/problem+json</code>).</li>
+<li><strong>Result Pattern:</strong> نمط برمجي يرجع نجاحاً أو فشلاً صريحاً كقيمة بدلاً من استخدام <bdi dir="ltr">Exceptions</bdi> للتحكم في مسار العمل الطبيعي.</li>
+<li><strong>Structured Logging:</strong> تسجيل السجلات كبيانات مهيكلة (<bdi dir="ltr">Key-Value JSON</bdi>) قابلة للبحث والتصفية في أدوات مثل <bdi dir="ltr">Seq</bdi> و <bdi dir="ltr">Elasticsearch</bdi> و <bdi dir="ltr">Application Insights.</bdi></li>
+<li><strong>Transient Error:</strong> خطأ مؤقت عابر (مثل <bdi dir="ltr">Deadlock</bdi> <code dir="ltr">1205</code> أو <bdi dir="ltr">Timeout</bdi> شبكي) يُتوقع نجاحه عند إعادة المحاولة بعد لحظات.</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في تطبيق .<bdi dir="ltr">NET Production</bdi> حقيقي (مثل بوابة مدفوعات أو نظام طلبات):</p>
+<ul>
+<li>ملف <code dir="ltr">Program.cs</code> يسجّل <code dir="ltr">builder.Services.AddProblemDetails();</code> و <code dir="ltr">builder.Services.AddExceptionHandler&lt;GlobalExceptionHandler&gt;();</code> ثم يستدعي <code dir="ltr">app.UseExceptionHandler();</code> في أول الـ <bdi dir="ltr">Middleware Pipeline.</bdi></li>
+<li>الـ <bdi dir="ltr">Controllers</bdi> لا تحتوي على أي بلوك <code dir="ltr">try/catch</code> متكرر! أي فشل عمل متوقع يرجع كـ <code dir="ltr">Result&lt;T&gt;</code> يُحوّل مباشرة إلى <code dir="ltr">ProblemDetails</code> (<code dir="ltr">400</code>/<code dir="ltr">404</code>/<code dir="ltr">409</code>)، وأي خطأ غير متوقع يلتقطه <code dir="ltr">GlobalExceptionHandler</code>، يسجله بـ <code dir="ltr">TraceId</code> في <bdi dir="ltr">OpenTelemetry/Seq</bdi>، ويرجع رداً آمناً وموحداً للعميل!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-exmessage-exstacktrace-throw-ex"><bdi dir="ltr">Mistake 1:</bdi> كشف <code dir="ltr">ex.Message</code> و <code dir="ltr">ex.StackTrace</code> للمستخدم، أو استخدام <code dir="ltr">throw ex;</code></h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (يسرّب أسماء جداول <bdi dir="ltr">SQL</bdi> للهاكر، ويمسح الـ <bdi dir="ltr">Stack Trace</bdi> الأصلي!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">_service</span><span class="p">.</span><span class="n">RunAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">StatusCode</span><span class="p">(</span><span class="mi">500</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ex</span><span class="p">.</span><span class="n">Message</span><span class="p">,</span><span class="w"> </span><span class="n">stack</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ex</span><span class="p">.</span><span class="n">StackTrace</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// تسريب أمني!</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong><bdi dir="ltr">GOOD</bdi> (اترك الخطأ غير المتوقع للـ <code dir="ltr">GlobalExceptionHandler</code> المركزي؛ وإذا اضطررت لـ <code dir="ltr">catch</code> استخدم <code dir="ltr">throw;</code> فقط!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">_service</span><span class="p">.</span><span class="n">RunAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">_logger</span><span class="p">.</span><span class="n">LogError</span><span class="p">(</span><span class="n">ex</span><span class="p">,</span><span class="w"> </span><span class="s">"Operation failed for user {UserId}"</span><span class="p">,</span><span class="w"> </span><span class="n">userId</span><span class="p">);</span>
+<span class="w">    </span><span class="k">throw</span><span class="p">;</span><span class="w"> </span><span class="c1">// يحافظ على الـ Original Stack Trace كاملاً!</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="mistake-2-order-id-string-interpolation-ilogger"><bdi dir="ltr">Mistake 2:</bdi> استخدام <code dir="ltr">$"Order {id}"</code> <bdi dir="ltr">String Interpolation</bdi> داخل <code dir="ltr">ILogger</code></h3>
+<p><strong>BAD:</strong> <code dir="ltr">_logger.LogWarning($"Low stock for product {productId}");</code> -&gt; يفقد <bdi dir="ltr">Structured Logging</bdi> ويستهلك الذاكرة حتى لو المستوى معطل.<br/>
+<strong>GOOD:</strong> <code dir="ltr">_logger.LogWarning("Low stock for product {ProductId}", productId);</code>.</p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>استخدم <code dir="ltr">IExceptionHandler</code> + <code dir="ltr">AddProblemDetails()</code></strong> في .<bdi dir="ltr">NET 8/9/10</bdi> لتوحيد كل أخطاء الـ <bdi dir="ltr">API</bdi> وفق <bdi dir="ltr">RFC 9457.</bdi></li>
+<li><strong>لا تكشف أبداً <bdi dir="ltr">Stack Traces</bdi> أو <bdi dir="ltr">SQL Errors</bdi> للعملاء في الإنتاج</strong>؛ أعد فقط رسالة عامة + <code dir="ltr">traceId</code>.</li>
+<li><strong>استخدم <code dir="ltr">throw;</code> وليس <code dir="ltr">throw ex;</code></strong> عند إعادة رمي الاستثناءات.</li>
+<li><strong>استخدم <bdi dir="ltr">Structured Logging</bdi> (<code dir="ltr">{PropertyName}</code>)</strong> ولا تسجّل أبداً كلمات المرور أو الـ <bdi dir="ltr">JWT Tokens</bdi> أو أرقام البطاقات (<strong>PII / Secrets Scrubbing</strong>)!</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li>
+<p><strong>لماذا نتحقق من <code dir="ltr">OperationCanceledException</code> في الـ <bdi dir="ltr">Global Exception Handler</bdi>؟</strong>
+  عندما يغلق المستخدم المتصفح أو يلغي الطلب قبل انتهائه، يرمي <bdi dir="ltr">ASP.NET Core</bdi> <code dir="ltr">OperationCanceledException</code> (أو <code dir="ltr">TaskCanceledException</code>). <strong>هذا ليس <code dir="ltr">500 Internal Server Error</code>!</strong> تسجيله كـ <code dir="ltr">LogError</code> يملأ لوحة المراقبة بإنذارات كاذبة (<strong>Alert Fatigue</strong>)! الـ <bdi dir="ltr">Senior</bdi> يلتقطه بشكل منفصل كـ <code dir="ltr">LogInformation</code> ويرجع <strong><code dir="ltr">499 Client Closed Request</code></strong>!</p>
+</li>
+<li>
+<p><strong>تجنب <bdi dir="ltr">Log-and-Throw</bdi> المكرر:</strong> لا تسجل نفس الخطأ 4 مرات في <bdi dir="ltr">Repository</bdi> و <bdi dir="ltr">Service</bdi> و <bdi dir="ltr">Controller</bdi> و <bdi dir="ltr">Global Handler</bdi>! <strong>القاعدة الذهبية:</strong> سجّل الخطأ <strong>مرة واحدة فقط</strong> في الطبقة التي تعالجه فعلياً (عادةً <code dir="ltr">GlobalExceptionHandler</code>)!</p>
+</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-exmessage-exstacktrace"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): ليه غلط ترجّع <code dir="ltr">ex.Message</code> و <code dir="ltr">ex.StackTrace</code> للمستخدم في الإنتاج، وإيه البديل الصحيح؟</h3>
+<p><strong>Model Answer:</strong>
+إرجاع <code dir="ltr">ex.Message</code> أو <code dir="ltr">StackTrace</code> يكشف للمهاجمين بنية الكود، أسماء الجداول والأعمدة في <bdi dir="ltr">SQL Server</bdi>، وإصدارات المكتبات (<bdi dir="ltr">Information Disclosure Vulnerability</bdi>)، بالإضافة لتجربة مستخدم سيئة. البديل الصحيح هو تسجيل تفاصيل الخطأ كاملة داخلياً بـ <strong>Structured Logging</strong> مع <strong><code dir="ltr">traceId</code></strong> فريد، وإرجاع استجابة موحدة وفق <strong>RFC 9457 <code dir="ltr">ProblemDetails</code></strong> برسالة آمنة والـ <code dir="ltr">traceId</code> فقط.</p>
+<ul>
+<li><strong>Follow-up:</strong> إيه الفرق بين <code dir="ltr">throw;</code> و <code dir="ltr">throw ex;</code> داخل <code dir="ltr">catch</code> في <bdi dir="ltr">C#</bdi>؟ (الإجابة: <code dir="ltr">throw;</code> يحافظ على الـ <bdi dir="ltr">Stack Trace</bdi> الأصلي للخطأ؛ بينما <code dir="ltr">throw ex;</code> يصفره ويمسح موقع الخطأ الحقيقي!).</li>
+<li><strong>Red Flag Answer:</strong> "نرجّع <code dir="ltr">ex.Message</code> عشان الـ <bdi dir="ltr">Frontend</bdi> يعرف إيه اللي حصل ويصلحه."</li>
+</ul>
+<h3 id="q2-mid-resultt-pattern-exceptions-net"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): متى تستخدم <code dir="ltr">Result&lt;T&gt;</code> <bdi dir="ltr">Pattern</bdi> ومتى تستخدم <code dir="ltr">Exceptions</code> في .<bdi dir="ltr">NET</bdi>؟</h3>
+<p><strong>Model Answer:</strong>
+نستخدم <strong><code dir="ltr">Result&lt;T&gt;</code> Pattern</strong> لحالات الفشل المتوقعة ضمن منطق العمل الطبيعي (مثل عدم كفاية الرصيد، بريد إلكتروني مكرر، عنصر غير موجود) لأنها سريعة وصريحة في توقيع الدالة ولا تستهلك تكلفة <bdi dir="ltr">Stack Unwinding.</bdi> أما <strong><code dir="ltr">Exceptions</code></strong> فنحصرها للأخطاء غير المتوقعة وأعطال البنية التحتية (تعطل <bdi dir="ltr">SQL Server</bdi>، انقطاع الشبكة، أخطاء برمجية) وتُعالج مركزياً في <strong><code dir="ltr">IExceptionHandler</code></strong>.</p>
+<ul>
+<li><strong>Follow-up:</strong> كيف تحوّل خطأ <bdi dir="ltr">SQL Server</bdi> <code dir="ltr">2627</code> (<bdi dir="ltr">Unique Key Violation</bdi>) إلى استجابة <bdi dir="ltr">HTTP</bdi> مناسبة؟ (الإجابة: نلتقط <code dir="ltr">SqlException</code> برقم <code dir="ltr">2601</code> أو <code dir="ltr">2627</code> في الـ <bdi dir="ltr">Handler</bdi> ونرجع <strong><code dir="ltr">409 Conflict</code></strong> بـ <code dir="ltr">ProblemDetails</code>).</li>
+<li><strong>Red Flag Answer:</strong> "نرمي <code dir="ltr">Exception</code> في كل <code dir="ltr">if</code> فشل ونمسكه في كل <bdi dir="ltr">Controller</bdi> بـ <code dir="ltr">try/catch</code>."</li>
+</ul>
+<h3 id="q3-senior-operationcanceledexception-transient-sql-errors-deadlock-1205-aspnet-core-production-api"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): كيف تتعامل مع <code dir="ltr">OperationCanceledException</code> و <bdi dir="ltr">Transient SQL Errors</bdi> (مثل <bdi dir="ltr">Deadlock</bdi> <code dir="ltr">1205</code>) في <bdi dir="ltr">ASP.NET Core Production API</bdi>؟</h3>
+<p><strong>Model Answer:</strong></p>
+<ol>
+<li><strong><code dir="ltr">OperationCanceledException</code>:</strong> عندما يلغي العميل الاتصال، لا نعامله كـ <code dir="ltr">500 Error</code> ولا نطلق به <bdi dir="ltr">Alert</bdi>؛ نلتقطه بـ <code dir="ltr">LogDebug/LogInformation</code> ونرجع <code dir="ltr">499 Client Closed Request</code> لمنع <bdi dir="ltr">Alert Fatigue.</bdi></li>
+<li><strong>Transient SQL Errors (<code dir="ltr">1205</code> Deadlock, <code dir="ltr">-2</code> Timeout, Azure SQL throttling):</strong> نطبّق <strong>Resilience Pipeline (<code dir="ltr">Microsoft.Extensions.Resilience</code> / Polly)</strong> مع <strong>Exponential Backoff + Jitter</strong> و <strong>Circuit Breaker</strong> للعمليات الـ <bdi dir="ltr">Idempotent</bdi> فقط، مع التأكد من عدم تكرار التسجيل (<strong>No Log-and-Throw</strong>)!</li>
+<li><strong>Follow-up:</strong> لماذا نفضّل <bdi dir="ltr">Structured Logging</bdi> (<code dir="ltr">LogError(ex, "Order {OrderId}", id)</code>) على <bdi dir="ltr">String Interpolation</bdi> (<code dir="ltr">$"Order {id}"</code>)؟ (الإجابة: يحفظ الخصائص كحقول قابلة للفلترة والبحث في <bdi dir="ltr">Seq/Elastic</bdi> ويتجنب تخصيص <bdi dir="ltr">Strings</bdi> غير ضرورية).</li>
+<li><strong>Red Flag Answer:</strong> "نعمل <code dir="ltr">while(true)</code> يعيد المحاولة لحد ما ينجح الاستعلام."</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة السريعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>المعالجة المركزية (.<bdi dir="ltr">NET 8+</bdi>)</strong></td>
+<td><code dir="ltr">IExceptionHandler</code> + <code dir="ltr">AddProblemDetails()</code> (RFC 9457)</td>
+</tr>
+<tr>
+<td><strong>أخطاء العمل المتوقعة</strong></td>
+<td><strong><code dir="ltr">Result&lt;T&gt;</code> Pattern</strong> (بدون <bdi dir="ltr">Exception Overhead</bdi>!)</td>
+</tr>
+<tr>
+<td><strong>إعادة رمي الاستثناء</strong></td>
+<td>اكتب <strong><code dir="ltr">throw;</code></strong> دائماً (ممنوع <code dir="ltr">throw ex;</code>)</td>
+</tr>
+<tr>
+<td><strong>أمان الإنتاج</strong></td>
+<td>لا تسرّب <code dir="ltr">StackTrace</code> أو رسائل <bdi dir="ltr">SQL</bdi>؛ أعد <code dir="ltr">ProblemDetails</code> + <code dir="ltr">traceId</code> فقط</td>
+</tr>
+<tr>
+<td><strong>Structured Logging</strong></td>
+<td><code dir="ltr">logger.LogError(ex, "Failed {OrderId}", id)</code> (ممنوع <bdi dir="ltr">String Interpolation</bdi> وممنوع تسجيل الأسرار!)</td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

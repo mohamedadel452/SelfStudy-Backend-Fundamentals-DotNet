@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 07: Maintainable, Evolvable Code (Clean Code, SOLID, DI Lifetimes, Testing) &amp; Engineering in the AI Era</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-07-maintainable-evolvable-code-clean-code-solid-di-lifetimes-testing-engineering-in-the-ai-era">Unit 07: Maintainable, Evolvable Code (Clean Code, SOLID, DI Lifetimes, Testing) &amp; Engineering in the AI Era</h1>
+<blockquote>
+<p><strong>Official Source Basis:</strong> Microsoft Learn — <em>Dependency injection in .NET</em> &amp; <em>Architectural principles (.NET Architecture Guides)</em><br/>
+<strong>Target Stack:</strong> C# / .NET 8/9/10 · SOLID · Dependency Injection · Unit Testing · AI-Era Software Engineering</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>النقطة التاسعة والرسالة الختامية الذهبية في البوست هي: <strong>"إزاي تكتب كود قابل للصيانة والتطوير؟"</strong> و <strong>"مع وجود الذكاء الاصطناعي، أنت محتاج تذاكر أكتر، مش أقل!"</strong>. استناداً إلى التوثيق الرسمي لـ <strong>Microsoft Learn (<code dir="ltr">.NET Architecture Guides</code> &amp; <code dir="ltr">Dependency Injection</code>)</strong>:</p>
+<ul>
+<li>
+<p><strong>ما هو الكود القابل للصيانة والتطوير (<bdi dir="ltr">Maintainable</bdi> &amp; <bdi dir="ltr">Evolvable Code</bdi>)؟</strong>
+  الكود يُقرأ <strong>10 مرات أكثر</strong> مما يُكتب! الكود النظيف هو الكود الذي يستطيع زميلك (أو أنت بعد 6 شهور!) قراءته وفهمه وتعديله وإضافة ميزة جديدة عليه في دقائق <strong>بدون خوف من كسر بقية النظام</strong>!</p>
+</li>
+<li>
+<p><strong>مبادئ <bdi dir="ltr">SOLID</bdi> الخمسة بوضوح عملي في <bdi dir="ltr">C#:</bdi></strong></p>
+</li>
+<li><strong><code dir="ltr">S</code> — Single Responsibility Principle (SRP):</strong> كل كلاس/دالة له <strong>سبب واحد فقط للتغيير</strong> (لا تضع حساب الفاتورة + حفظ <bdi dir="ltr">SQL +</bdi> إرسال <bdi dir="ltr">Email +</bdi> توليد <bdi dir="ltr">PDF</bdi> في كلاس واحد!).</li>
+<li><strong><code dir="ltr">O</code> — Open/Closed Principle (OCP):</strong> مفتوح للتوسعة ومغلق للتعديل (إضافة وسيلة دفع جديدة <code dir="ltr">ApplePayStrategy</code> بإنشاء كلاس جديد ينفذ <code dir="ltr">IPaymentStrategy</code> بدلاً من تعديل سلسلة <code dir="ltr">if/else</code> عملاقة في كل مكان!).</li>
+<li><strong><code dir="ltr">L</code> — Liskov Substitution Principle (LSP):</strong> أي كلاس فرعي يجب أن يحل محل الأب بدون كسر السلوك المتوقع (لا ترمِ <code dir="ltr">NotImplementedException</code> في <bdi dir="ltr">Method</bdi> موروثة!).</li>
+<li><strong><code dir="ltr">I</code> — Interface Segregation Principle (ISP):</strong> عدة <bdi dir="ltr">Interfaces</bdi> صغيرة ومتخصصة (<code dir="ltr">IOrderReader</code>, <code dir="ltr">IOrderWriter</code>) أفضل من <bdi dir="ltr">Interface</bdi> ضخم عملاق (<code dir="ltr">IGodService</code> بـ 40 <bdi dir="ltr">Method</bdi>!).</li>
+<li><strong><code dir="ltr">D</code> — Dependency Inversion Principle (DIP):</strong> اعتمد على <bdi dir="ltr">Abstractions</bdi> (<code dir="ltr">Interfaces</code>) وحقنها عبر <strong>Dependency Injection (DI)</strong> بدلاً من <code dir="ltr">new SqlOrderRepository()</code> داخل الكلاس!</li>
+<li><strong>أعمار الـ <bdi dir="ltr">Dependency Injection</bdi> الثلاثة في .<bdi dir="ltr">NET</bdi> (<code dir="ltr">Service Lifetimes</code> — سؤال انترفيو لا يخلو منه أي اختبار .<bdi dir="ltr">NET</bdi>!):</strong></li>
+<li><strong><code dir="ltr">Transient</code> (<code dir="ltr">AddTransient</code>):</strong> نسخة جديدة في <strong>كل مرة</strong> يُطلب فيها (للخدمات الخفيفة <bdi dir="ltr">Stateless</bdi>).</li>
+<li><strong><code dir="ltr">Scoped</code> (<code dir="ltr">AddScoped</code>):</strong> نسخة واحدة <strong>لكل <bdi dir="ltr">HTTP Request</bdi></strong> (الافتراضي لـ <strong><code dir="ltr">EF Core DbContext</code></strong> و <bdi dir="ltr">Repositories</bdi> و <bdi dir="ltr">Unit of Work</bdi>!).</li>
+<li><strong><code dir="ltr">Singleton</code> (<code dir="ltr">AddSingleton</code>):</strong> نسخة واحدة فقط <strong>طوال عمر التطبيق</strong> (للـ <bdi dir="ltr">Caching</bdi> و <bdi dir="ltr">Configuration</bdi> و <code dir="ltr">IMemoryCache</code> — يجب أن يكون <strong>Thread-Safe</strong>!).</li>
+<li>
+<p><strong>لماذا تحتاج أن تذاكر أكتر في عصر الذكاء الاصطناعي (<bdi dir="ltr">AI Era Reality Check</bdi>):</strong>
+  أدوات الـ <bdi dir="ltr">AI</bdi> تكتب لك 200 سطر <bdi dir="ltr">C#</bdi> و <bdi dir="ltr">SQL</bdi> في ثانيتين؛ <strong>لكن الذكاء الاصطناعي لا يتحمل مسؤولية الـ <bdi dir="ltr">Production Outage</bdi> الساعة 3 فجراً!</strong> سوق العمل اليوم لا يدفع راتباً لمن "ينسخ كوداً من <bdi dir="ltr">AI</bdi>"، بل للمهندس القادر على:</p>
+</li>
+<li>
+<p><strong>تقييم الكود المولّد وكشف الأخطاء الخفية</strong> (مثل <code dir="ltr">N+1 Queries</code>، ثغرات <code dir="ltr">IDOR</code>، <code dir="ltr">Captive Dependencies</code>، نسيان <code dir="ltr">WITH (NOEXPAND)</code> أو <code dir="ltr">XACT_ABORT ON</code>!).</p>
+</li>
+<li><strong>اختيار القرار المعماري الصحيح والمفاضلة (<bdi dir="ltr">Trade-offs</bdi>):</strong> متى نستخدم <bdi dir="ltr">SQL</bdi> مقابل <bdi dir="ltr">NoSQL</bdi>؟ <bdi dir="ltr">Redis</bdi> مقابل <bdi dir="ltr">Read Replica</bdi>؟ <bdi dir="ltr">Monolith</bdi> مقابل <bdi dir="ltr">Microservices</bdi>؟</li>
+<li><strong>تحمل مسؤولية النظام في الإنتاج</strong> (Debugging, Performance Profiling, Security, Testing).</li>
+</ul>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Common Misconceptions Corrected</bdi> (أخطاء شهيرة في .<bdi dir="ltr">NET DI</bdi> و <bdi dir="ltr">Clean Code</bdi>!):</strong>
+1. <strong>كارثة <code dir="ltr">Captive Dependency</code> (حقن <code dir="ltr">Scoped</code> داخل <code dir="ltr">Singleton</code>!):</strong> إذا حقنت <code dir="ltr">AppDbContext</code> (<code dir="ltr">Scoped</code>) داخل خدمة <code dir="ltr">Singleton</code>، سيُحبس الـ <code dir="ltr">DbContext</code> للأبد داخل الـ <bdi dir="ltr">Singleton</bdi> ويتشاركه كل المستخدمين معاً فتتدمر البيانات وينهار التطبيق! (فعّل <code dir="ltr">ValidateScopes = true</code> في .<bdi dir="ltr">NET</bdi> لاكتشافه فوراً عند التشغيل!).
+2. <strong>خرافة "الكود النظيف يعني تعليقات (<bdi dir="ltr">Comments</bdi>) على كل سطر":</strong> التعليقات الزائدة مثل <code dir="ltr">// increment i by 1</code> ضوضاء! اجعل <strong>أسماء المتغيرات والدوال واضحة تشرح نفسها (<code dir="ltr">Why</code>, not <code dir="ltr">What</code>)</strong>، واكتب التعليق فقط لشرح <strong>لماذا (<code dir="ltr">Why</code>)</strong> اخترت قراراً غير بديهي (مثل <bdi dir="ltr">Business Rule</bdi> أو <bdi dir="ltr">Workaround</bdi>)!</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إنك اشتريت <strong>شقة جديدة</strong> وجبت مقاول يبنيها:</p>
+<ul>
+<li><strong>كود غير قابل للصيانة:</strong> وصل سلك الكهرباء جوه ماسورة الميه وحط مفتاح النور في البلكونة (<code dir="ltr">Spaghetti Code</code>)! الشقة شغالة أول يوم، لكن أول ما حنفية تنقط، الكهرباء كلها بتضرب!</li>
+<li><strong>كود نظيف بـ <bdi dir="ltr">SOLID + DI:</bdi></strong> السباكة لوحدها والكهرباء لوحدها (<code dir="ltr">SRP</code>)، والمفاتيح كلها بفيشة قياسية (<code dir="ltr">Interface / DIP</code>) فلو حبيت تغير التكييف لماركة أحدث بتشيل الفيشة وتحط الجديدة في ثانية (<code dir="ltr">OCP</code>) من غير ما تكسر الحيطة!</li>
+<li><strong>وعصر الـ <bdi dir="ltr">AI</bdi>؟</strong> تخيل إن عندك <strong>روبوت بناء سريع جداً</strong> يبني حيطة في دقيقة؛ لو إنت مش مهندس مدني فاهم الأساسات والأحمال، الروبوت هيبنيلك برج شكله حلو من بره لكنه <strong>بدون أعمدة خرسانية</strong> وهيقع على أول زلزال! وجود الروبوت خلاك محتاج تفهم <strong>الهندسة والأساسات</strong> أكتر بكتير عشان تراجع شغله وتوجهه صح!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-applying-openclosed-ocp-dip-clean-naming-in-modern-c-net-8910" style="text-align: right;">3.1 Applying Open/Closed (OCP) + DIP + Clean Naming in Modern C# (.NET 8/9/10)</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">// عقد نظيف ومحدد (ISP + DIP)</span>
+<span class="k">public</span><span class="w"> </span><span class="k">interface</span><span class="w"> </span><span class="n">IDiscountPolicy</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">PolicyCode</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">get</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">decimal</span><span class="w"> </span><span class="nf">CalculateDiscount</span><span class="p">(</span><span class="kt">decimal</span><span class="w"> </span><span class="n">orderTotal</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// توسيع السلوك بإضافة كلاسات جديدة دون تعديل الكود القديم (OCP!)</span>
+<span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">VipDiscountPolicy</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IDiscountPolicy</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">PolicyCode</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">"VIP"</span><span class="p">;</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="nf">CalculateDiscount</span><span class="p">(</span><span class="kt">decimal</span><span class="w"> </span><span class="n">orderTotal</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">orderTotal</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.15m</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">SeasonalDiscountPolicy</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">IDiscountPolicy</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">PolicyCode</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">"SEASONAL"</span><span class="p">;</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="nf">CalculateDiscount</span><span class="p">(</span><span class="kt">decimal</span><span class="w"> </span><span class="n">orderTotal</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">orderTotal</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mf">500m</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">50m</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="mf">0m</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// خدمة التسعير نظيفة وقابلة للاختبار بـ Unit Tests في أقل من 1ms!</span>
+<span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nf">PricingCalculator</span><span class="p">(</span><span class="n">IEnumerable</span><span class="o">&lt;</span><span class="n">IDiscountPolicy</span><span class="o">&gt;</span><span class="w"> </span><span class="n">policies</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="nf">CalculateFinalTotal</span><span class="p">(</span><span class="kt">decimal</span><span class="w"> </span><span class="n">orderTotal</span><span class="p">,</span><span class="w"> </span><span class="kt">string?</span><span class="w"> </span><span class="n">policyCode</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">orderTotal</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="nf">ArgumentOutOfRangeException</span><span class="p">(</span><span class="k">nameof</span><span class="p">(</span><span class="n">orderTotal</span><span class="p">),</span><span class="w"> </span><span class="s">"Order total cannot be negative."</span><span class="p">);</span>
+
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="p">.</span><span class="n">IsNullOrWhiteSpace</span><span class="p">(</span><span class="n">policyCode</span><span class="p">))</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">orderTotal</span><span class="p">;</span>
+
+<span class="w">        </span><span class="n">IDiscountPolicy</span><span class="o">?</span><span class="w"> </span><span class="n">policy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">policies</span><span class="p">.</span><span class="n">FirstOrDefault</span><span class="p">(</span>
+<span class="w">            </span><span class="n">p</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="kt">string</span><span class="p">.</span><span class="n">Equals</span><span class="p">(</span><span class="n">p</span><span class="p">.</span><span class="n">PolicyCode</span><span class="p">,</span><span class="w"> </span><span class="n">policyCode</span><span class="p">,</span><span class="w"> </span><span class="n">StringComparison</span><span class="p">.</span><span class="n">OrdinalIgnoreCase</span><span class="p">));</span>
+
+<span class="w">        </span><span class="kt">decimal</span><span class="w"> </span><span class="n">discount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">policy</span><span class="o">?.</span><span class="n">CalculateDiscount</span><span class="p">(</span><span class="n">orderTotal</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">0m</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Math</span><span class="p">.</span><span class="n">Max</span><span class="p">(</span><span class="mf">0m</span><span class="p">,</span><span class="w"> </span><span class="n">orderTotal</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">discount</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 dir="ltr" id="32-writing-a-fast-meaningful-unit-test-aaa-pattern-arrange-act-assert" style="text-align: right;">3.2 Writing a Fast, Meaningful Unit Test (AAA Pattern: Arrange — Act — Assert)</h3>
+<p>الاختبار الحقيقي لقابلية الصيانة هو: <strong>هل تستطيع اختبار الكود بدون تشغيل <bdi dir="ltr">SQL Server</bdi>؟</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">// نمط AAA القياسي (xUnit)</span>
+<span class="k">public</span><span class="w"> </span><span class="k">void</span><span class="w"> </span><span class="nf">CalculateFinalTotal_WithVipPolicy_Applies15PercentDiscount</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="c1">// Arrange</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">calculator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">PricingCalculator</span><span class="p">([</span><span class="k">new</span><span class="w"> </span><span class="n">VipDiscountPolicy</span><span class="p">()]);</span>
+
+<span class="w">    </span><span class="c1">// Act</span>
+<span class="w">    </span><span class="kt">decimal</span><span class="w"> </span><span class="n">finalTotal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">calculator</span><span class="p">.</span><span class="n">CalculateFinalTotal</span><span class="p">(</span><span class="mf">1000m</span><span class="p">,</span><span class="w"> </span><span class="s">"VIP"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="c1">// Assert</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">finalTotal</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mf">850m</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="nf">Exception</span><span class="p">(</span><span class="s">$"Expected 850, got {finalTotal}"</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li>
+<p><strong>قاعدة الـ <bdi dir="ltr">Guard Clauses</bdi> (التخلص من <code dir="ltr">if</code> المتداخلة — <bdi dir="ltr">Arrow Code Anti-Pattern</bdi>):</strong>
+   بدلاً من 5 مستويات من <code dir="ltr">if (a) { if (b) { if (c) { DoWork(); } } }</code>، تحقق من الحالات الخاطئة في بداية الدالة واخرج فوراً (<strong>Early Return / Guard Clauses</strong>)، فيبقى المسار السعيد (<strong>Happy Path</strong>) مسطحاً وواضحاً كالقراءة من كتاب!</p>
+</li>
+<li>
+<p><strong>قائمة فحص الكود المولّد بالـ <bdi dir="ltr">AI</bdi> (<bdi dir="ltr">AI Code Review Checklist</bdi> للـ .<bdi dir="ltr">NET Backend</bdi>):</strong>
+   كل مرة تطلب فيها كوداً من <bdi dir="ltr">ChatGPT / Copilot / Claude</bdi>، راجع هذه النقاط الـ 6 بعيون <bdi dir="ltr">Senior</bdi> قبل قبول الكود:</p>
+</li>
+<li>
+<p><strong>Security:</strong> هل يوجد <bdi dir="ltr">SQL Injection</bdi>؟ هل يوجد فحص ملكية (<code dir="ltr">IDOR</code>)؟ هل تُسرّب رسائل خطأ؟</p>
+</li>
+<li><strong>Database:</strong> هل الكود يولّد <code dir="ltr">N+1 Queries</code>؟ هل نسي <code dir="ltr">AsNoTracking()</code>؟ هل الـ <bdi dir="ltr">Query SARGable</bdi>؟</li>
+<li><strong>Transactions:</strong> هل وضع <bdi dir="ltr">HTTP Call</bdi> داخل <bdi dir="ltr">Transaction</bdi>؟ هل فعّل <code dir="ltr">XACT_ABORT ON</code>؟</li>
+<li><strong>Async:</strong> هل استخدم <code dir="ltr">.Result</code> / <code dir="ltr">.Wait()</code> أو <code dir="ltr">async void</code>؟ هل مرّر <code dir="ltr">CancellationToken</code>؟</li>
+<li><strong>DI Lifetimes:</strong> هل حقن <code dir="ltr">Scoped</code> داخل <code dir="ltr">Singleton</code> (<code dir="ltr">Captive Dependency</code>)؟</li>
+<li><strong>Maintainability:</strong> هل الدالة قصيرة، الأسماء واضحة، ولا توجد مكتبات قديمة أو وهمية (<bdi dir="ltr">Hallucinated Packages</bdi>)؟</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-net-dependency-injection-service-lifetimes-transient-vs-scoped-vs-singleton" style="text-align: right;">5.1 .NET Dependency Injection Service Lifetimes (<code dir="ltr">Transient</code> vs <code dir="ltr">Scoped</code> vs <code dir="ltr">Singleton</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Lifetime</th>
+<th>متى تُنشأ النسخة؟</th>
+<th>متى تُحذف (<code dir="ltr">Dispose</code>)؟</th>
+<th>أمثلة مثالية في .<bdi dir="ltr">NET</bdi></th>
+<th>التحذير الأهم</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code dir="ltr">Transient</code></strong></td>
+<td>نسخة جديدة في <strong>كل حقن (<bdi dir="ltr">Injection</bdi>)</strong></td>
+<td>عند انتهاء الـ <bdi dir="ltr">Scope</bdi></td>
+<td>Validators, Lightweight Mappers</td>
+<td>لا تستخدمه لموارد ثقيلة</td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">Scoped</code></strong></td>
+<td>نسخة واحدة <strong>لكل <bdi dir="ltr">HTTP Request</bdi></strong></td>
+<td>عند نهاية الـ <bdi dir="ltr">HTTP Request</bdi></td>
+<td><strong><code dir="ltr">DbContext</code>, Repositories, UnitOfWork</strong></td>
+<td><strong>ممنوع حقنه داخل <code dir="ltr">Singleton</code>!</strong></td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">Singleton</code></strong></td>
+<td>نسخة واحدة <strong>طوال عمر التطبيق</strong></td>
+<td>عند إغلاق التطبيق</td>
+<td><code dir="ltr">IMemoryCache</code>, <code dir="ltr">IConfiguration</code>, <code dir="ltr">HttpClientFactory</code></td>
+<td>يجب أن يكون <strong>Thread-Safe 100%</strong>!</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> إذا كانت الخدمة تتعامل مع قاعدة البيانات (<code dir="ltr">DbContext</code>) أو بيانات المستخدم الحالي -&gt; <strong><code dir="ltr">Scoped</code></strong>؛ إذا كانت <bdi dir="ltr">Stateless</bdi> وخفيفة جداً -&gt; <strong><code dir="ltr">Transient</code></strong>؛ وإذا كانت تحتفظ بحالة مشتركة/كاش عبر كل الطلبات وتضمن الـ <bdi dir="ltr">Thread-Safety -</bdi>&gt; <strong><code dir="ltr">Singleton</code></strong>!</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>SOLID Principles:</strong> خمسة مبادئ تصميم كائني التوجه (<bdi dir="ltr">SRP</bdi>, <bdi dir="ltr">OCP</bdi>, <bdi dir="ltr">LSP</bdi>, <bdi dir="ltr">ISP</bdi>, <bdi dir="ltr">DIP</bdi>) لجعل الكود مرناً وقابلاً للاختبار والصيانة.</li>
+<li><strong>Dependency Injection (DI):</strong> نمط تصميم يتم فيه تزويد الكلاس باعتمادياته من الخارج (عبر الـ <bdi dir="ltr">Constructor</bdi>) بدلاً من إنشائها داخله بـ <code dir="ltr">new</code>.</li>
+<li><strong>Captive Dependency:</strong> خطأ خطير يحدث عند حقن خدمة قصيرة العمر (<code dir="ltr">Scoped</code>) داخل خدمة طويلة العمر (<code dir="ltr">Singleton</code>) فيُحتجز المورد ويتعطل العزل بين الطلبات.</li>
+<li><strong>Guard Clause:</strong> شرط في بداية الدالة يتحقق من المدخلات غير الصالحة ويخرج فوراً لتقليل تداخل <code dir="ltr">if/else</code>.</li>
+<li><strong><bdi dir="ltr">Technical Debt</bdi> (الدين التقني):</strong> التكلفة المستقبلية الإضافية الناتجة عن اختيار حل سريع ورديء اليوم بدلاً من تصميم نظيف.</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في فرق هندسة البرمجيات المحترفة (2025–2026)، التوظيف والترقية لا يُقاسان بعدد الأسطر التي تكتبها بل بـ:</p>
+<ul>
+<li>قدرتك على بناء <strong>Vertical Slice / Clean Architecture</strong> قابلة للاختبار (<code dir="ltr">Unit Tests</code> للـ <bdi dir="ltr">Domain +</bdi> <code dir="ltr">Integration Tests</code> بـ <strong>Testcontainers</strong> ضد <bdi dir="ltr">SQL Server</bdi> حقيقي!).</li>
+<li>استخدام <strong>Static Analysis &amp; Code Quality Gates</strong> (<code dir="ltr">TreatWarningsAsErrors</code>, <code dir="ltr">.editorconfig</code>, Nullable Reference Types <code dir="ltr">&lt;Nullable&gt;enable&lt;/Nullable&gt;</code>).</li>
+<li>إجراء <strong>Code Reviews</strong> عميقة تكشف أخطاء التزامن والأمان والأداء (سواء كتب الكود زميلك أو كتبه <bdi dir="ltr">AI</bdi>!).</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-scoped-appdbcontext-singleton-captive-dependency"><bdi dir="ltr">Mistake 1:</bdi> حقن <code dir="ltr">Scoped</code> (<code dir="ltr">AppDbContext</code>) داخل <code dir="ltr">Singleton</code> (<code dir="ltr">Captive Dependency</code>)!</h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (كارثة في الإنتاج: الـ <code dir="ltr">DbContext</code> يصبح مشتركاً بين كل المستخدمين وينهار بتعارض الخيوط!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="n">builder</span><span class="p">.</span><span class="n">Services</span><span class="p">.</span><span class="n">AddDbContext</span><span class="o">&lt;</span><span class="n">AppDbContext</span><span class="o">&gt;</span><span class="p">();</span><span class="w">      </span><span class="c1">// Scoped!</span>
+<span class="n">builder</span><span class="p">.</span><span class="n">Services</span><span class="p">.</span><span class="n">AddSingleton</span><span class="o">&lt;</span><span class="n">OrderCacheService</span><span class="o">&gt;</span><span class="p">();</span><span class="w"> </span><span class="c1">// Singleton يحقن AppDbContext -&gt; Captive Dependency!</span>
+</code></pre></div>
+<p><strong><bdi dir="ltr">GOOD</bdi> (احقن <code dir="ltr">IServiceScopeFactory</code> داخل الـ <bdi dir="ltr">Singleton</bdi> وأنشئ <bdi dir="ltr">Scope</bdi> مؤقتاً عند الحاجة، أو اجعل الخدمة <code dir="ltr">Scoped</code>!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nf">OrderCacheService</span><span class="p">(</span><span class="n">IServiceScopeFactory</span><span class="w"> </span><span class="n">scopeFactory</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">RefreshAsync</span><span class="p">(</span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">ct</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">AsyncServiceScope</span><span class="w"> </span><span class="n">scope</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scopeFactory</span><span class="p">.</span><span class="n">CreateAsyncScope</span><span class="p">();</span>
+<span class="w">        </span><span class="kt">var</span><span class="w"> </span><span class="n">db</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scope</span><span class="p">.</span><span class="n">ServiceProvider</span><span class="p">.</span><span class="n">GetRequiredService</span><span class="o">&lt;</span><span class="n">AppDbContext</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="w">        </span><span class="c1">// استخدام آمن ومعزول للـ DbContext ثم Dispose فوري!</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="mistake-2-ai-copy-paste"><bdi dir="ltr">Mistake 2:</bdi> قبول كود مولّد بالـ <bdi dir="ltr">AI</bdi> (<bdi dir="ltr">Copy-Paste</bdi>) دون فهمه أو اختباره</h3>
+<p><strong>BAD:</strong> نسخ كود <bdi dir="ltr">AI</bdi> يبدو أنيقاً لكنه يحتوي على <code dir="ltr">SELECT *</code>, <code dir="ltr">WITH (NOLOCK)</code>, <code dir="ltr">.Result</code>, وغياب فحص <code dir="ltr">TenantId</code> -&gt; يمرّ في اختبار محلي بصفين وينفجر في الإنتاج!<br/>
+<strong>GOOD:</strong> استخدم الـ <bdi dir="ltr">AI</bdi> كـ <strong><bdi dir="ltr">Pair Programmer</bdi> سريع</strong>، لكن طبّق عليه نفس صرامة الـ <bdi dir="ltr">Code Review</bdi> والـ <bdi dir="ltr">Unit/Integration Tests</bdi> التي تطبقها على كودك!</p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>فعّل <code dir="ltr">&lt;Nullable&gt;enable&lt;/Nullable&gt;</code></strong> في كل مشاريع .<bdi dir="ltr">NET</bdi> الحديثة للقضاء على <code dir="ltr">NullReferenceException</code> وقت الـ <bdi dir="ltr">Compile.</bdi></li>
+<li><strong>اجعل الدوال قصيرة ومحددة الهدف</strong> واستخدم <bdi dir="ltr">Guard Clauses</bdi> وأسماء معبّرة (<code dir="ltr">CalculateNetSalary</code> بدلاً من <code dir="ltr">Calc</code> أو <code dir="ltr">ProcessData</code>).</li>
+<li><strong>لا تفرط في التجريد (<bdi dir="ltr">Avoid Premature Abstraction</bdi>):</strong> لا تكتب <bdi dir="ltr">Interface</bdi> لكلاس لن يكون له إلا تنفيذ واحد بسيط ولا يحتاج <bdi dir="ltr">Mocking</bdi> في الاختبارات (طبق <strong>YAGNI</strong> و <strong>KISS</strong> بجانب <strong>SOLID</strong>!).</li>
+<li><strong>طبّق كل مفهوم تتعلمه بيدك في مشروع عملي</strong> واختبره بـ <bdi dir="ltr">Unit Tests</bdi> و <bdi dir="ltr">Integration Tests</bdi> بدلاً من القراءة النظرية فقط!</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li>
+<p><strong>التوازن بين <bdi dir="ltr">SOLID</bdi> و <bdi dir="ltr">KISS/YAGNI</bdi> (علامة الـ <bdi dir="ltr">Senior</bdi> الحقيقية!):</strong>
+  الـ <bdi dir="ltr">Junior</bdi> لا يعرف <bdi dir="ltr">SOLID</bdi> فيكتب <bdi dir="ltr">God Class</bdi> من 2,000 سطر. الـ <bdi dir="ltr">Mid</bdi> يكتشف <bdi dir="ltr">SOLID</bdi> فيبالغ فيه ويكتب 15 <bdi dir="ltr">Interface</bdi> و <bdi dir="ltr">Factory</bdi> لطباعة <code dir="ltr">"Hello"</code>! أما الـ <strong>Senior</strong> فيعرف متى يطبق <bdi dir="ltr">SOLID</bdi> (عند نقاط التغيير الحقيقية والحدود المعمارية مثل الدفع والإشعارات وقواعد البيانات) ومتى يبقي الكود بسيطاً ومباشراً (<strong>KISS</strong>)!</p>
+</li>
+<li>
+<p><strong>خارطة طريقك لتصبح <bdi dir="ltr">Senior .NET Backend Engineer</bdi> في هذا الجيل:</strong></p>
+</li>
+<li><strong>أتقن الأساسيات أولاً (لا تستعجل!):</strong> <bdi dir="ltr">SQL Server</bdi> (<bdi dir="ltr">Sessions 07</bdi>–16) + هذه الوحدات السبع (<bdi dir="ltr">Architecture</bdi>, <bdi dir="ltr">HTTP</bdi>, <bdi dir="ltr">DB Internals</bdi>, <bdi dir="ltr">AuthN/AuthZ</bdi>, <bdi dir="ltr">Errors</bdi>, <bdi dir="ltr">Async</bdi>, <bdi dir="ltr">Clean Code/SOLID</bdi>).</li>
+<li><strong>طبّق عملياً بيدك:</strong> ابنِ مشروعاً واحداً حقيقياً كاملاً (مثلاً <strong>Mini E-Commerce / Banking API</strong> بـ <bdi dir="ltr">ASP.NET Core + SQL Server + Redis + Outbox + Unit/Integration Tests</bdi>) وواجه فيه الأخطاء بنفسك!</li>
+<li><strong>فكّر بالـ <bdi dir="ltr">Trade-offs</bdi> دائماً:</strong> اسأل نفسك قبل كل قرار: "إيه المشكلة اللي الحل ده بيحلها؟ وإيه التمن اللي هدفعه؟ وإمتى <strong>ما أستخدموش</strong>؟"</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-solid-c-openclosed-ocp"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): اشرح مبادئ <bdi dir="ltr">SOLID</bdi> باختصار، وأعطِ مثالاً عملياً في <bdi dir="ltr">C#</bdi> لمبدأ <bdi dir="ltr">Open/Closed</bdi> (<code dir="ltr">OCP</code>).</h3>
+<p><strong>Model Answer:</strong></p>
+<ul>
+<li><strong>SRP:</strong> مسؤولية واحدة وسبب واحد للتغيير لكل كلاس.</li>
+<li><strong>OCP:</strong> مفتوح للتوسعة بإضافة كود جديد ومغلق للتعديل على الكود المختبر القديم (مثال: <code dir="ltr">IDiscountPolicy</code> حيث نضيف <code dir="ltr">BlackFridayDiscountPolicy</code> ككلاس جديد دون تعديل <code dir="ltr">PricingCalculator</code>).</li>
+<li><strong>LSP:</strong> الكلاس الفرعي يحل محل الأب دون كسر سلوكه.</li>
+<li><strong>ISP:</strong> تقسيم الـ <bdi dir="ltr">Interfaces</bdi> الضخمة إلى عقود صغيرة متخصصة.</li>
+<li><strong>DIP:</strong> الاعتماد على <code dir="ltr">Interfaces</code> وحقنها بـ <bdi dir="ltr">DI</bdi> بدلاً من <code dir="ltr">new</code> مباشرة.</li>
+<li><strong>Follow-up:</strong> ما معنى <bdi dir="ltr">YAGNI</bdi> و <bdi dir="ltr">KISS</bdi>؟ (الإجابة: لا تبنِ تعقيداً لمتطلبات مستقبلية وهمية، وحافظ على أبسط تصميم يحقق الجودة المطلوبة).</li>
+<li><strong>Red Flag Answer:</strong> "<bdi dir="ltr">SOLID</bdi> معناها نعمل <bdi dir="ltr">Interface</bdi> لكل كلاس في المشروع حتى الـ <bdi dir="ltr">DTOs.</bdi>"</li>
+</ul>
+<h3 id="q2-mid-transient-scoped-singleton-net-di-captive-dependency"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): اشرح الفرق بين <code dir="ltr">Transient</code> و <code dir="ltr">Scoped</code> و <code dir="ltr">Singleton</code> في .<bdi dir="ltr">NET DI</bdi>، وما هي مشكلة <code dir="ltr">Captive Dependency</code>؟</h3>
+<p><strong>Model Answer:</strong></p>
+<ul>
+<li><strong><code dir="ltr">Transient</code>:</strong> نسخة جديدة لكل استدعاء.</li>
+<li><strong><code dir="ltr">Scoped</code>:</strong> نسخة واحدة لكل <bdi dir="ltr">HTTP Request</bdi> (مثال: <code dir="ltr">DbContext</code>).</li>
+<li>
+<p><strong><code dir="ltr">Singleton</code>:</strong> نسخة واحدة طوال عمر التطبيق (يجب أن يكون <bdi dir="ltr">Thread-Safe</bdi>).
+<strong><code dir="ltr">Captive Dependency</code></strong> تحدث عند حقن خدمة <code dir="ltr">Scoped</code> (مثل <code dir="ltr">AppDbContext</code>) داخل <code dir="ltr">Singleton</code>؛ فيُحتجز الـ <code dir="ltr">DbContext</code> للأبد داخل الـ <bdi dir="ltr">Singleton</bdi> ويتشاركه كل المستخدمين مما يسبب أخطاء تزامن وفساد بيانات! الحل هو حقن <strong><code dir="ltr">IServiceScopeFactory</code></strong> وإنشاء <bdi dir="ltr">Scope</bdi> مؤقت عند الحاجة، أو تغيير الخدمة لتكون <code dir="ltr">Scoped</code>.</p>
+</li>
+<li>
+<p><strong>Follow-up:</strong> كيف تكتشف <bdi dir="ltr">ASP.NET Core</bdi> هذه المشكلة تلقائياً أثناء التطوير؟ (الإجابة: عبر <strong><code dir="ltr">ValidateScopes = true</code></strong> المفعّلة افتراضياً في بيئة <bdi dir="ltr">Development</bdi>!).</p>
+</li>
+<li><strong>Red Flag Answer:</strong> "أحط كل الخدمات <code dir="ltr">Singleton</code> عشان أسرع وأوفر <bdi dir="ltr">RAM.</bdi>"</li>
+</ul>
+<h3 id="q3-senior-backend-ai-ai"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): كيف تغيّر دور مهندس الـ <bdi dir="ltr">Backend</bdi> مع وجود أدوات الذكاء الاصطناعي (<bdi dir="ltr">AI</bdi>)، وكيف تضمن جودة وأمان الكود الذي يولده الـ <bdi dir="ltr">AI</bdi> في فريقك؟</h3>
+<p><strong>Model Answer:</strong>
+الذكاء الاصطناعي خفّض تكلفة <strong>كتابة الكود (<bdi dir="ltr">Typing</bdi>)</strong>، لكنه رفع أهمية <strong>الفهم الهندسي والتقييم والمسؤولية (<bdi dir="ltr">Ownership</bdi>)</strong>! المطور الذي لا يفهم الأساسيات لا يستطيع التمييز بين كود <bdi dir="ltr">AI</bdi> سليم وكود <bdi dir="ltr">AI</bdi> يحمل قنبلة موقوتة (<code dir="ltr">N+1 Query</code>, <code dir="ltr">IDOR</code>, <code dir="ltr">.Result</code>, <code dir="ltr">Captive Dependency</code>, <code dir="ltr">NOLOCK</code>). لضمان الجودة في الفريق نعتمد 4 ضوابط:</p>
+<ol>
+<li><strong>Strict Automated Gates:</strong> <bdi dir="ltr">Nullable reference types</bdi>، <bdi dir="ltr">Analyzers</bdi>، <bdi dir="ltr">Unit + Integration Tests</bdi> (<bdi dir="ltr">Testcontainers</bdi>).</li>
+<li><strong>Architectural Boundaries:</strong> فرض حدود الطبقات (مثلاً <bdi dir="ltr">NetArchTest</bdi>) لمنع تداخل الاعتماديات.</li>
+<li><strong><bdi dir="ltr">Human Code Reviews</bdi> مركّزة على الأمان والأداء والتزامن والـ <bdi dir="ltr">Trade-offs</bdi></strong> (وليس فقط شكل الكود).</li>
+<li><strong>مبدأ الملكية:</strong> المطور مسؤول 100% عن كل سطر يدمجه في الـ <bdi dir="ltr">PR</bdi> سواء كتبه بيده أو بمساعدة <bdi dir="ltr">AI</bdi>!</li>
+<li><strong>Follow-up:</strong> ما الفرق بين <bdi dir="ltr">Unit Test</bdi> و <bdi dir="ltr">Integration Test</bdi> ومتى نحتاج كليهما؟ (الإجابة: <bdi dir="ltr">Unit Test</bdi> يختبر منطق الـ <bdi dir="ltr">Domain/Application</bdi> بسرعة معزولاً بـ <bdi dir="ltr">Mocks</bdi>؛ و <bdi dir="ltr">Integration Test</bdi> يختبر التكامل الفعلي مع <bdi dir="ltr">SQL Server</bdi> والـ <bdi dir="ltr">HTTP Pipeline</bdi> عبر <code dir="ltr">WebApplicationFactory</code> و <bdi dir="ltr">Testcontainers</bdi>!).</li>
+<li><strong>Red Flag Answer:</strong> "الـ <bdi dir="ltr">AI</bdi> بيكتب كود ممتاز فمش محتاجين نذاكر الأساسيات ولا نعمل <bdi dir="ltr">Code Review.</bdi>"</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة السريعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><bdi dir="ltr">SOLID</bdi> باختصار</strong></td>
+<td><code dir="ltr">S</code> مسؤولية واحدة · <code dir="ltr">O</code> وسّع بدون تعديل · <code dir="ltr">L</code> استبدال آمن · <code dir="ltr">I</code> عقود صغيرة · <code dir="ltr">D</code> اعتمد على <bdi dir="ltr">Interface</bdi></td>
+</tr>
+<tr>
+<td><strong>.NET DI Lifetimes</strong></td>
+<td><code dir="ltr">Transient</code> (كل مرة) · <code dir="ltr">Scoped</code> (لكل <bdi dir="ltr">Request</bdi> — <code dir="ltr">DbContext</code>) · <code dir="ltr">Singleton</code> (عمر التطبيق — <bdi dir="ltr">Thread-Safe</bdi>)</td>
+</tr>
+<tr>
+<td><strong>Captive Dependency</strong></td>
+<td>ممنوع حقن <code dir="ltr">Scoped</code> داخل <code dir="ltr">Singleton</code> — استخدم <code dir="ltr">IServiceScopeFactory</code>!</td>
+</tr>
+<tr>
+<td><strong>معيار الكود النظيف</strong></td>
+<td><bdi dir="ltr">Guard Clauses +</bdi> أسماء تشرح نفسها + اختبارات <bdi dir="ltr">Unit</bdi> &amp; <bdi dir="ltr">Integration +</bdi> <code dir="ltr">&lt;Nullable&gt;enable&lt;/Nullable&gt;</code></td>
+</tr>
+<tr>
+<td><strong>القاعدة الذهبية في عصر <bdi dir="ltr">AI</bdi></strong></td>
+<td>الـ <bdi dir="ltr">AI</bdi> يكتب الكود؛ <strong>أنت</strong> تفهمه وتقيّمه وتختار الـ <bdi dir="ltr">Trade-offs</bdi> وتتحمل مسؤوليته في الإنتاج!</td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

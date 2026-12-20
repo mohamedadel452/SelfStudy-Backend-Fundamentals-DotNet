@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 02: How HTTP Works Under the Hood &amp; ASP.NET Core Request Pipeline (الـ HTTP بيشتغل إزاي؟)</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-02-how-http-works-under-the-hood-aspnet-core-request-pipeline-http"><bdi dir="ltr">Unit 02: How HTTP Works Under the Hood</bdi> &amp; <bdi dir="ltr">ASP.NET Core Request Pipeline</bdi> (الـ <bdi dir="ltr">HTTP</bdi> بيشتغل إزاي؟)</h1>
+<blockquote>
+<p><strong>Official Source Basis:</strong> MDN Web Docs (<em>An overview of HTTP</em>) &amp; Microsoft Learn (<em>ASP.NET Core Middleware</em>)<br/>
+<strong>Target Stack:</strong> HTTP/1.1 · HTTP/2 · HTTP/3 · ASP.NET Core (Kestrel &amp; Middleware Pipeline)</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>سؤال <strong>"الـ <bdi dir="ltr">HTTP</bdi> بيشتغل إزاي؟"</strong> من أكثر الأسئلة التي تكشف الفرق فوراً بين من يحفظ <bdi dir="ltr">Attributes</bdi> (<code dir="ltr">[HttpGet]</code>) وبين من يفهم فعلاً ما يحدث على الشبكة من لحظة ضغط المستخدم على زر في المتصفح حتى عودة الـ <bdi dir="ltr">JSON</bdi> من <bdi dir="ltr">ASP.NET Core</bdi>! استناداً إلى <strong>MDN Web Docs</strong> و <strong>Microsoft Learn</strong>:</p>
+<ul>
+<li><strong>رحلة الـ <bdi dir="ltr">HTTP Request</bdi> خطوة بخطوة:</strong></li>
+<li><strong>DNS Resolution:</strong> تحويل اسم النطاق (<code dir="ltr">api.shop.com</code>) إلى <bdi dir="ltr">IP Address</bdi> (<code dir="ltr">20.45.10.5</code>).</li>
+<li><strong>TCP 3-Way Handshake (<code dir="ltr">SYN -&gt; SYN-ACK -&gt; ACK</code>)</strong> لفتح قناة اتصال موثوقة، يليه <strong>TLS Handshake</strong> في <code dir="ltr">HTTPS</code> لتشفير البيانات والتحقق من شهادة السيرفر.</li>
+<li><strong>إرسال الـ <bdi dir="ltr">HTTP Request:</bdi></strong> يتكون من 4 أجزاء: <strong>Request Line</strong> (<code dir="ltr">POST /api/orders HTTP/2</code>), <strong>Headers</strong> (<code dir="ltr">Host</code>, <code dir="ltr">Authorization</code>, <code dir="ltr">Content-Type</code>, <code dir="ltr">Accept</code>), <strong>Blank Line</strong>, و <strong>Body</strong> (مثلاً <bdi dir="ltr">JSON</bdi>).</li>
+<li><strong>المعالجة في <bdi dir="ltr">ASP.NET Core:</bdi></strong> يستقبل <strong>Kestrel Web Server</strong> البايتات، يبني <code dir="ltr">HttpContext</code>، ويمرره عبر <strong>Middleware Pipeline</strong> (Exception Handler -&gt; HTTPS Redirection -&gt; Routing -&gt; CORS -&gt; Authentication -&gt; Authorization -&gt; Endpoint!).</li>
+<li><strong>إرجاع الـ <bdi dir="ltr">HTTP Response:</bdi></strong> يتكون من <strong>Status Line</strong> (<code dir="ltr">HTTP/2 201 Created</code>), <strong>Headers</strong> (<code dir="ltr">Content-Type</code>, <code dir="ltr">Location</code>, <code dir="ltr">Cache-Control</code>), و <strong>Body</strong>.</li>
+<li><strong>الـ <bdi dir="ltr">HTTP</bdi> بروتوكول <bdi dir="ltr">Stateless</bdi> (عديم الحالة):</strong> السيرفر لا يتذكر تلقائياً أن الطلب #2 جاء من نفس مستخدم الطلب #1؛ لذلك نرسل الهوية مع كل طلب عبر <strong><code dir="ltr">Cookie</code></strong> أو <strong><code dir="ltr">Authorization: Bearer &lt;JWT&gt;</code></strong>!</li>
+<li><strong>خصائص أفعال الـ <bdi dir="ltr">HTTP</bdi> (<bdi dir="ltr">Safety</bdi> &amp; <bdi dir="ltr">Idempotency</bdi> — سؤال انترفيو مضمون 100%!):</strong></li>
+<li><strong><bdi dir="ltr">Safe</bdi> (آمن — لا يغيّر حالة السيرفر):</strong> <code dir="ltr">GET</code>, <code dir="ltr">HEAD</code>, <code dir="ltr">OPTIONS</code>.</li>
+<li><strong><bdi dir="ltr">Idempotent</bdi> (متساوي الأثر — تنفيذه 10 مرات يعطي نفس حالة السيرفر كتنفيذه مرة واحدة):</strong> <code dir="ltr">GET</code>, <code dir="ltr">PUT</code>, <code dir="ltr">DELETE</code>, <code dir="ltr">HEAD</code>, <code dir="ltr">OPTIONS</code>.</li>
+<li><strong>NOT Idempotent:</strong> <strong><code dir="ltr">POST</code></strong> (إرساله مرتين ينشئ طلبين/دفعتين مكررتين إلا لو أضفت <code dir="ltr">Idempotency-Key</code>!).</li>
+<li><strong>مجموعات أكواد الحالة (<bdi dir="ltr">HTTP Status Codes</bdi>):</strong></li>
+<li><strong><code dir="ltr">1xx</code> (Informational):</strong> استمرار (مثل <code dir="ltr">101 Switching Protocols</code> للـ <bdi dir="ltr">WebSockets</bdi>).</li>
+<li><strong><code dir="ltr">2xx</code> (Success):</strong> <code dir="ltr">200 OK</code>, <code dir="ltr">201 Created</code>, <code dir="ltr">204 No Content</code>.</li>
+<li><strong><code dir="ltr">3xx</code> (Redirection):</strong> <code dir="ltr">301 Moved Permanently</code>, <code dir="ltr">302 Found</code>, <code dir="ltr">304 Not Modified</code> (Caching!).</li>
+<li><strong><code dir="ltr">4xx</code> (<bdi dir="ltr">Client Error</bdi> — غلطة العميل):</strong> <code dir="ltr">400 Bad Request</code>, <code dir="ltr">401 Unauthorized</code> (غير مصدّق الهوية!), <code dir="ltr">403 Forbidden</code> (مصدّق لكن ممنوع الصلاحية!), <code dir="ltr">404 Not Found</code>, <code dir="ltr">409 Conflict</code>, <code dir="ltr">422 Unprocessable Entity</code>, <code dir="ltr">429 Too Many Requests</code>.</li>
+<li><strong><code dir="ltr">5xx</code> (<bdi dir="ltr">Server Error</bdi> — غلطة السيرفر):</strong> <code dir="ltr">500 Internal Server Error</code>, <code dir="ltr">502 Bad Gateway</code>, <code dir="ltr">503 Service Unavailable</code>, <code dir="ltr">504 Gateway Timeout</code>.</li>
+</ul>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Common Misconceptions Corrected</bdi> (تصحيحات حرجة لسوق العمل):</strong>
+1. <strong>خلط <code dir="ltr">PUT</code> و <code dir="ltr">PATCH</code> و <code dir="ltr">POST</code>:</strong> <strong><code dir="ltr">PUT</code></strong> يستبدل المورد <strong>بالكامل</strong> وهو <bdi dir="ltr">Idempotent</bdi>؛ <strong><code dir="ltr">PATCH</code></strong> يعدّل حقولاً <strong>جزئية</strong> فقط؛ و <strong><code dir="ltr">POST</code></strong> ينشئ مورداً جديداً وهو غير <bdi dir="ltr">Idempotent</bdi>!
+2. <strong>إرجاع <code dir="ltr">200 OK</code> لكل شيء حتى الأخطاء (<code dir="ltr">{ "success": false, "error": "Not found" }</code>):</strong> <bdi dir="ltr">Anti-Pattern</bdi> شهير يدمر <bdi dir="ltr">HTTP Caching</bdi> والـ <bdi dir="ltr">Monitoring</bdi> والـ <bdi dir="ltr">API Gateways</bdi>! استخدم دائماً <bdi dir="ltr">Status Codes</bdi> القياسية (<code dir="ltr">404</code>, <code dir="ltr">400</code>, <code dir="ltr">401</code>, <code dir="ltr">403</code>, <code dir="ltr">409</code>, <code dir="ltr">500</code>).</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إنك بتبعت <strong>طرد بالبريد السريع</strong>:</p>
+<ul>
+<li><strong>DNS:</strong> بتفتح دليل التليفونات تجيب عنوان الشركة بالضبط (<code dir="ltr">IP</code>).</li>
+<li><strong>TCP + TLS Handshake:</strong> ساعي البريد بيخبط على الباب ويتأكد إن البيت شغال (<code dir="ltr">TCP</code>) ويقفل الطرد بصندوق حديد مشفر بمفتاح سري (<code dir="ltr">TLS/HTTPS</code>).</li>
+<li><strong>HTTP Request:</strong> الظرف مكتوب من بره: نوع العملية (<code dir="ltr">POST</code> = تسليم جديد، <code dir="ltr">GET</code> = استعلام) والعنوان (<code dir="ltr">URL</code>) والبيانات الإدارية (<code dir="ltr">Headers</code>: بطاقتك <code dir="ltr">Authorization</code>، ونوع الورق <code dir="ltr">Content-Type: application/json</code>)، وجوه الظرف الرسالة نفسها (<code dir="ltr">Body</code>).</li>
+<li><strong>ASP.NET Core Middleware Pipeline:</strong> الطرد بيعدي على 4 مكاتب بالترتيب داخل الشركة: مكتب الأمن (<code dir="ltr">Authentication</code>) -&gt; مكتب الصلاحيات (<code dir="ltr">Authorization</code>) -&gt; السكرتارية (<code dir="ltr">Routing</code>) -&gt; الموظف المختص (<code dir="ltr">Controller/Endpoint</code>)! لو مكتب الأمن رفضك، الطرد بيرجعلك فوراً بختم <strong><code dir="ltr">401 Unauthorized</code></strong> من غير ما يوصل للموظف أصلاً!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-the-aspnet-core-middleware-pipeline-order-matters-critically" style="text-align: right;">3.1 The ASP.NET Core Middleware Pipeline (Order Matters Critically!)</h3>
+<div class="mermaid-box"><div class="mermaid">flowchart LR
+    REQ["HTTP Request&lt;br/&gt;(Kestrel)"] --&gt; M1["ExceptionHandler"]
+    M1 --&gt; M2["HSTS / HTTPS"]
+    M2 --&gt; M3["UseRouting"]
+    M3 --&gt; M4["UseCors"]
+    M4 --&gt; M5["UseAuthentication"]
+    M5 --&gt; M6["UseAuthorization"]
+    M6 --&gt; EP["Endpoint / Controller"]
+    EP -.-&gt;|Response flows back| M1</div></div>
+<p><strong>تحذير قاتل في <bdi dir="ltr">ASP.NET Core:</bdi></strong> ترتيب الـ <bdi dir="ltr">Middleware</bdi> في <code dir="ltr">Program.cs</code> حرج للغاية! لو كتبت <code dir="ltr">app.UseAuthorization()</code> قبل <code dir="ltr">app.UseAuthentication()</code>، فكل الطلبات المحمية ستفشل دائماً لأن الهوية لم تُقرأ بعد!</p>
+<h3 dir="ltr" id="32-real-aspnet-core-middleware-idempotent-http-endpoints-net-8910" style="text-align: right;">3.2 Real ASP.NET Core Middleware &amp; Idempotent HTTP Endpoints (.NET 8/9/10)</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">// مثال Custom Middleware يقيس زمن كل HTTP Request ويضيف Correlation ID للـ Response Header</span>
+<span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nf">RequestTimingMiddleware</span><span class="p">(</span><span class="n">RequestDelegate</span><span class="w"> </span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="n">ILogger</span><span class="o">&lt;</span><span class="n">RequestTimingMiddleware</span><span class="o">&gt;</span><span class="w"> </span><span class="n">logger</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="w"> </span><span class="nf">InvokeAsync</span><span class="p">(</span><span class="n">HttpContext</span><span class="w"> </span><span class="n">context</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">string</span><span class="w"> </span><span class="n">correlationId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">Request</span><span class="p">.</span><span class="n">Headers</span><span class="p">[</span><span class="s">"X-Correlation-Id"</span><span class="p">].</span><span class="n">FirstOrDefault</span><span class="p">()</span>
+<span class="w">            </span><span class="o">??</span><span class="w"> </span><span class="n">Guid</span><span class="p">.</span><span class="n">NewGuid</span><span class="p">().</span><span class="n">ToString</span><span class="p">(</span><span class="s">"N"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">context</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">Headers</span><span class="p">[</span><span class="s">"X-Correlation-Id"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">correlationId</span><span class="p">;</span>
+
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Stopwatch</span><span class="p">.</span><span class="n">GetTimestamp</span><span class="p">();</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nf">next</span><span class="p">(</span><span class="n">context</span><span class="p">);</span><span class="w"> </span><span class="c1">// تمرير الطلب للـ Middleware التالي</span>
+<span class="w">        </span><span class="n">TimeSpan</span><span class="w"> </span><span class="n">elapsed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Stopwatch</span><span class="p">.</span><span class="n">GetElapsedTime</span><span class="p">(</span><span class="n">start</span><span class="p">);</span>
+
+<span class="w">        </span><span class="n">logger</span><span class="p">.</span><span class="n">LogInformation</span><span class="p">(</span><span class="s">"HTTP {Method} {Path} responded {StatusCode} in {ElapsedMs:F1}ms [CID:{Cid}]"</span><span class="p">,</span>
+<span class="w">            </span><span class="n">context</span><span class="p">.</span><span class="n">Request</span><span class="p">.</span><span class="n">Method</span><span class="p">,</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">Request</span><span class="p">.</span><span class="n">Path</span><span class="p">,</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">Response</span><span class="p">.</span><span class="n">StatusCode</span><span class="p">,</span>
+<span class="w">            </span><span class="n">elapsed</span><span class="p">.</span><span class="n">TotalMilliseconds</span><span class="p">,</span><span class="w"> </span><span class="n">correlationId</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 dir="ltr" id="33-evolution-http11-vs-http2-vs-http3-quic" style="text-align: right;">3.3 Evolution: HTTP/1.1 vs HTTP/2 vs HTTP/3 (QUIC)</h3>
+<ul>
+<li><strong>HTTP/1.1 (1997):</strong> نصي (<bdi dir="ltr">Text-Based</bdi>)، طلب واحد في كل مرة على الاتصال الواحد (<strong>Head-of-Line Blocking</strong>)، فيضطر المتصفح لفتح 6 اتصالات <bdi dir="ltr">TCP</bdi> متوازية.</li>
+<li><strong>HTTP/2 (2015):</strong> ثنائي (<bdi dir="ltr">Binary Framing</bdi>)، يدعم <strong>Multiplexing</strong> (عشرات الطلبات والردود بالتوازي فوق <strong>اتصال <bdi dir="ltr">TCP</bdi> واحد</strong>!) + ضغط الـ <bdi dir="ltr">Headers</bdi> (<code dir="ltr">HPACK</code>)، لكنه ما زال يعاني من <bdi dir="ltr">TCP-level Head-of-Line Blocking</bdi> عند فقدان <bdi dir="ltr">Packet</bdi> واحدة!</li>
+<li><strong><bdi dir="ltr">HTTP/3</bdi> (2022 — مدعوم أصلياً في <bdi dir="ltr">Kestrel .NET 8/9/10</bdi>):</strong> يعمل فوق بروتوكول <strong><bdi dir="ltr">QUIC</bdi> (<bdi dir="ltr">UDP + TLS 1.3</bdi> مدمج)</strong>؛ يزيل الـ <bdi dir="ltr">TCP Head-of-Line Blocking</bdi> تماماً، ويفتح الاتصال بـ <strong>0-RTT/1-RTT</strong>، وممتاز لشبكات الموبايل غير المستقرة!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li>
+<p><strong>مشكلة <bdi dir="ltr">CORS</bdi> (<bdi dir="ltr">Cross-Origin Resource Sharing</bdi>) التي يرتبك فيها المطورون:</strong>
+   الـ <bdi dir="ltr">CORS</bdi> هو آلية أمان يفرضها <strong>المتصفح (<bdi dir="ltr">Browser</bdi>)</strong> (وليس <bdi dir="ltr">Postman</bdi> ولا <code dir="ltr">curl</code>!) لمنع موقع خبيث <code dir="ltr">evil.com</code> من قراءة بيانات <code dir="ltr">api.bank.com</code> باستخدام <bdi dir="ltr">Cookies</bdi> المستخدم! عند إرسال طلب غير بسيط (مثل <code dir="ltr">POST</code> بـ <code dir="ltr">Content-Type: application/json</code> أو <code dir="ltr">Authorization</code> <bdi dir="ltr">header</bdi>)، يرسل المتصفح أولاً طلب استطلاع <strong><code dir="ltr">OPTIONS</code> (Preflight Request)</strong> يسأل السيرفر: "هل تسمح لـ <code dir="ltr">https://app.myshop.com</code> بهذا الطلب؟"، ويرد السيرفر بـ <code dir="ltr">Access-Control-Allow-Origin</code>!</p>
+</li>
+<li>
+<p><strong>HTTP Caching (<code dir="ltr">ETag</code> و <code dir="ltr">Cache-Control</code> و <code dir="ltr">304 Not Modified</code>):</strong>
+   بدلاً من إرسال 500 <bdi dir="ltr">KB JSON</bdi> في كل مرة، يرسل السيرفر <code dir="ltr">ETag: "v42"</code>. في الطلب التالي يرسل العميل <code dir="ltr">If-None-Match: "v42"</code>. إذا لم تتغير البيانات، يرد السيرفر بـ <strong><code dir="ltr">304 Not Modified</code></strong> بحجم <strong>0 بايت <bdi dir="ltr">Body</bdi></strong> فيوفر 99% من الباندويث!</p>
+</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-http-methods-safety-idempotency-typical-status-codes" style="text-align: right;">5.1 HTTP Methods — Safety, Idempotency &amp; Typical Status Codes</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>الغرض</th>
+<th><bdi dir="ltr">Safe</bdi>؟</th>
+<th><bdi dir="ltr">Idempotent</bdi>؟</th>
+<th>له <bdi dir="ltr">Request Body</bdi>؟</th>
+<th>أكواد الاستجابة الشائعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code dir="ltr">GET</code></strong></td>
+<td>قراءة مورد</td>
+<td><strong>نعم</strong></td>
+<td><strong>نعم</strong></td>
+<td>لا</td>
+<td><code dir="ltr">200 OK</code>, <code dir="ltr">304 Not Modified</code>, <code dir="ltr">404 Not Found</code></td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">POST</code></strong></td>
+<td>إنشاء مورد / تنفيذ أمر</td>
+<td>لا</td>
+<td><strong>لا</strong></td>
+<td><strong>نعم</strong></td>
+<td><code dir="ltr">201 Created</code> (+ <code dir="ltr">Location</code> header), <code dir="ltr">400</code>, <code dir="ltr">409</code></td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">PUT</code></strong></td>
+<td>استبدال مورد بالكامل</td>
+<td>لا</td>
+<td><strong>نعم</strong></td>
+<td><strong>نعم</strong></td>
+<td><code dir="ltr">200 OK</code>, <code dir="ltr">204 No Content</code>, <code dir="ltr">404</code></td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">PATCH</code></strong></td>
+<td>تعديل جزئي لحقول محددة</td>
+<td>لا</td>
+<td>ليس بالضرورة</td>
+<td><strong>نعم</strong></td>
+<td><code dir="ltr">200 OK</code>, <code dir="ltr">204 No Content</code>, <code dir="ltr">404</code></td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">DELETE</code></strong></td>
+<td>حذف مورد</td>
+<td>لا</td>
+<td><strong>نعم</strong></td>
+<td>لا (عادةً)</td>
+<td><code dir="ltr">204 No Content</code>, <code dir="ltr">200 OK</code>, <code dir="ltr">404</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> استخدم <code dir="ltr">GET</code> للقراءة فقط (ممنوع تغيير بيانات في <code dir="ltr">GET</code>!)، <code dir="ltr">POST</code> للإنشاء (مع <code dir="ltr">Idempotency-Key</code> في عمليات الدفع!)، <code dir="ltr">PUT</code> للاستبدال الكامل، <code dir="ltr">PATCH</code> للتحديث الجزئي، و <code dir="ltr">DELETE</code> للحذف.</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>HTTP (Hypertext Transfer Protocol):</strong> بروتوكول طبقة التطبيق (<bdi dir="ltr">Application Layer</bdi>) عديم الحالة لنقل البيانات بين العميل والخادم.</li>
+<li><strong>Idempotency:</strong> خاصية تعني أن تكرار نفس الطلب عدة مرات ينتج نفس الحالة النهائية على السيرفر كتنفيذه مرة واحدة.</li>
+<li><strong>Middleware (ASP.NET Core):</strong> مكوّن برمجي يُركّب في الـ <bdi dir="ltr">Request Pipeline</bdi> لمعالجة الطلب قبل أو بعد تمريره للمكون التالي (أو إيقافه <bdi dir="ltr">Short-Circuiting</bdi>).</li>
+<li><strong>CORS Preflight (<code dir="ltr">OPTIONS</code>):</strong> طلب استطلاع تلقائي يرسله المتصفح للتحقق من سماح السيرفر بالطلبات عبر النطاقات المختلفة.</li>
+<li><strong>Kestrel:</strong> خادم الويب مفتوح المصدر فائق السرعة المبني في <bdi dir="ltr">ASP.NET Core</bdi> لمعالجة <bdi dir="ltr">HTTP/1.1</bdi> و <bdi dir="ltr">HTTP/2</bdi> و <bdi dir="ltr">HTTP/3.</bdi></li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في تطبيقات الدفع الإلكتروني بـ <bdi dir="ltr">ASP.NET Core:</bdi></p>
+<ul>
+<li>عند انقطاع شبكة الموبايل أثناء <code dir="ltr">POST /api/payments</code>، يقوم تطبيق الموبايل بعمل <strong>Retry</strong> تلقائي! لأن <code dir="ltr">POST</code> ليس <bdi dir="ltr">Idempotent</bdi>، بدون حماية سيتم خصم المبلغ من العميل <strong>مرتين</strong>!</li>
+<li><strong>الحل الإنتاجي:</strong> يرسل العميل <bdi dir="ltr">Header</bdi> باسم <strong><code dir="ltr">Idempotency-Key: &lt;UUID&gt;</code></strong>؛ يحفظه الـ <bdi dir="ltr">Backend</bdi> في <bdi dir="ltr">SQL Server</bdi> (بـ <code dir="ltr">UNIQUE</code> <bdi dir="ltr">Constraint</bdi>) أو <bdi dir="ltr">Redis</bdi>، فإذا وصل نفس الـ <code dir="ltr">Idempotency-Key</code> مرة ثانية يُرجع السيرفر <strong>نفس نتيجة الدفع الأصلية</strong> دون خصم جديد!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-get-request"><bdi dir="ltr">Mistake 1:</bdi> تغيير حالة قاعدة البيانات داخل <code dir="ltr">GET</code> Request!</h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (خطر أمني ومعماري: محركات البحث و <bdi dir="ltr">Pre-fetching</bdi> المتصفح والـ <bdi dir="ltr">Retries</bdi> ستنفذ الحذف تلقائياً!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="na">[HttpGet("/orders/delete/{id}")]</span><span class="w"> </span><span class="c1">// كارثة! GET يجب أن يكون Safe!</span>
+<span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">IActionResult</span><span class="o">&gt;</span><span class="w"> </span><span class="n">DeleteOrder</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* deletes order */</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">();</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p><strong><bdi dir="ltr">GOOD</bdi> (استخدم <code dir="ltr">DELETE</code> مع <code dir="ltr">204 No Content</code>!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="na">[HttpDelete("/api/orders/{id:int}")]</span>
+<span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">IActionResult</span><span class="o">&gt;</span><span class="w"> </span><span class="n">DeleteOrder</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">ct</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="n">_orderService</span><span class="p">.</span><span class="n">DeleteAsync</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">NoContent</span><span class="p">();</span><span class="w"> </span><span class="c1">// 204 No Content</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="mistake-2-appuseauthorization-appuseauthentication-programcs"><bdi dir="ltr">Mistake 2:</bdi> وضع <code dir="ltr">app.UseAuthorization()</code> قبل <code dir="ltr">app.UseAuthentication()</code> في <code dir="ltr">Program.cs</code></h3>
+<p><strong>BAD:</strong> يفشل التحقق من الصلاحيات دائماً (<code dir="ltr">401</code>) لأن <code dir="ltr">HttpContext.User</code> لم يُملأ بعد!<br/>
+<strong>GOOD:</strong> الترتيب الرسمي من <bdi dir="ltr">Microsoft Learn:</bdi> <code dir="ltr">UseExceptionHandler</code> -&gt; <code dir="ltr">UseHttpsRedirection</code> -&gt; <code dir="ltr">UseRouting</code> -&gt; <code dir="ltr">UseCors</code> -&gt; <strong><code dir="ltr">UseAuthentication</code></strong> -&gt; <strong><code dir="ltr">UseAuthorization</code></strong> -&gt; <code dir="ltr">MapControllers/MapGet</code>.</p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>التزم بأكواد <bdi dir="ltr">HTTP</bdi> القياسية بدقة</strong> (<code dir="ltr">201 Created</code> مع <code dir="ltr">Location</code> <bdi dir="ltr">Header</bdi> عند الإنشاء، <code dir="ltr">204</code> عند الحذف، <code dir="ltr">401</code> مقابل <code dir="ltr">403</code>, <code dir="ltr">409</code> للتضارب، <code dir="ltr">429</code> للـ <bdi dir="ltr">Rate Limiting</bdi>).</li>
+<li><strong>اجعل <code dir="ltr">POST</code> الحساسة (الدفع / إنشاء الطلبات) <bdi dir="ltr">Idempotent</bdi></strong> باستخدام <code dir="ltr">Idempotency-Key</code>.</li>
+<li><strong>فعّل <bdi dir="ltr">HTTPS</bdi> دائماً (<code dir="ltr">HSTS</code>)</strong> ولا ترسل أي <bdi dir="ltr">Tokens</bdi> أو كلمات مرور في <strong>Query String</strong> (لأن الـ <bdi dir="ltr">URLs</bdi> تُسجّل كنص مكشوف في <bdi dir="ltr">Logs</bdi> الـ <bdi dir="ltr">Proxies</bdi> والـ <bdi dir="ltr">Load Balancers</bdi>!).</li>
+<li><strong>استخدم <code dir="ltr">IHttpClientFactory</code></strong> في .<bdi dir="ltr">NET</bdi> عند استدعاء <bdi dir="ltr">APIs</bdi> خارجية لمنع استنزاف الـ <bdi dir="ltr">Sockets</bdi> (<strong>Socket Exhaustion</strong>).</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li>
+<p><strong>لماذا <code dir="ltr">new HttpClient()</code> داخل <code dir="ltr">using</code> في <bdi dir="ltr">C#</bdi> يوقع سيرفر الإنتاج (<code dir="ltr">Socket Exhaustion</code>)؟</strong>
+  عندما تغلق <code dir="ltr">HttpClient</code>، يظل اتصال <bdi dir="ltr">TCP</bdi> في نظام التشغيل في حالة <strong><code dir="ltr">TIME_WAIT</code></strong> لمدة 2–4 دقائق! مع 500 طلب/ثانية تنفد كل الـ <bdi dir="ltr">Ephemeral Ports</bdi> في الويندوز/لينكس وينهار السيرفر بـ <code dir="ltr">SocketException</code>! الحل الرسمي في .<bdi dir="ltr">NET</bdi> هو استخدام <strong><code dir="ltr">IHttpClientFactory</code></strong> (أو <code dir="ltr">SocketsHttpHandler</code> مع <code dir="ltr">PooledConnectionLifetime</code>) لإعادة استخدام الاتصالات بأمان وتجديد الـ <bdi dir="ltr">DNS</bdi> تلقائياً!</p>
+</li>
+<li>
+<p><strong>لماذا الـ <code dir="ltr">401</code> اسمها <code dir="ltr">Unauthorized</code> رغم أنها تعني <code dir="ltr">Unauthenticated</code>؟</strong>
+  تسمية تاريخية قديمة في معيار <bdi dir="ltr">HTTP RFC</bdi>؛ لكن معناها الفعلي الصارم في كل <bdi dir="ltr">API</bdi> حديث: <strong><code dir="ltr">401</code> = "أنا لا أعرف من أنت (سجّل دخولك / التوكن منتهي)"</strong>، بينما <strong><code dir="ltr">403 Forbidden</code> = "أنا أعرف من أنت تماماً، لكن ليس لديك صلاحية لهذا الإجراء!"</strong>.</p>
+</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-http-request-response-http-stateless"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): اشرح رحلة الـ <bdi dir="ltr">HTTP Request</bdi> من المتصفح حتى يرجع الـ <bdi dir="ltr">Response</bdi>، ولماذا يُعد <bdi dir="ltr">HTTP</bdi> عديم الحالة (<bdi dir="ltr">Stateless</bdi>)؟</h3>
+<p><strong>Model Answer:</strong>
+يبدأ المتصفح بـ <strong>DNS Lookup</strong> للحصول على الـ <bdi dir="ltr">IP</bdi>، ثم <strong>TCP 3-Way Handshake</strong> و <strong>TLS Handshake</strong> (لـ <bdi dir="ltr">HTTPS</bdi>)، ثم يرسل الـ <bdi dir="ltr">HTTP Request</bdi> (<bdi dir="ltr">Method</bdi>, <bdi dir="ltr">URL</bdi>, <bdi dir="ltr">Headers</bdi>, <bdi dir="ltr">Body</bdi>) إلى خادم الويب (<strong>Kestrel</strong> في <bdi dir="ltr">ASP.NET Core</bdi>) الذي يمرره عبر الـ <strong>Middleware Pipeline</strong> إلى الـ <bdi dir="ltr">Endpoint</bdi>، ثم يرجّع <bdi dir="ltr">HTTP Response</bdi> بـ <bdi dir="ltr">Status Code</bdi> و <bdi dir="ltr">Headers</bdi> و <bdi dir="ltr">Body.</bdi> ويُعد <strong>Stateless</strong> لأن كل طلب مستقل تماماً ولا يحتفظ البروتوكول بحالة الطلبات السابقة؛ لذا نرسل الهوية (<code dir="ltr">Cookie</code> أو <code dir="ltr">Bearer Token</code>) في كل طلب.</p>
+<ul>
+<li><strong>Follow-up:</strong> ما الفرق بين <code dir="ltr">401 Unauthorized</code> و <code dir="ltr">403 Forbidden</code>؟ (الإجابة: <code dir="ltr">401</code> = غير مصدّق الهوية / لا يوجد توكن صالح؛ <code dir="ltr">403</code> = مصدّق الهوية لكن لا يملك الصلاحية).</li>
+<li><strong>Red Flag Answer:</strong> "<bdi dir="ltr">HTTP</bdi> بيحفظ الجلسة أوتوماتيك في السيرفر."</li>
+</ul>
+<h3 id="q2-mid-idempotency-http-put-delete-idempotent-post-post-apipayments"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): إيه معنى <bdi dir="ltr">Idempotency</bdi> في <bdi dir="ltr">HTTP</bdi>، ولماذا <code dir="ltr">PUT</code> و <code dir="ltr">DELETE</code> <bdi dir="ltr">Idempotent</bdi> بينما <code dir="ltr">POST</code> ليس كذلك؟ وكيف تحمي <code dir="ltr">POST /api/payments</code> من التكرار؟</h3>
+<p><strong>Model Answer:</strong>
+<strong>Idempotency</strong> تعني أن تنفيذ نفس الطلب مرة أو 10 مرات يترك السيرفر في <strong>نفس الحالة النهائية</strong>. <code dir="ltr">PUT</code> يستبدل نفس المورد بنفس البيانات و <code dir="ltr">DELETE</code> يحذف نفس المورد (النتيجة واحدة)، أما <code dir="ltr">POST</code> فينشئ مورداً جديداً مع كل استدعاء. لحماية <code dir="ltr">POST /api/payments</code> عند الـ <bdi dir="ltr">Network Retries</bdi>، نطلب من العميل إرسال <bdi dir="ltr">Header</bdi> <strong><code dir="ltr">Idempotency-Key</code></strong> (<bdi dir="ltr">UUID</bdi> فريد لكل محاولة دفع) ونخزنه بـ <code dir="ltr">UNIQUE</code> <bdi dir="ltr">Constraint</bdi> في <bdi dir="ltr">SQL Server</bdi>، فإذا تكرر الطلب نرجع النتيجة المحفوظة دون خصم جديد!</p>
+<ul>
+<li><strong>Follow-up:</strong> ما الفرق بين <code dir="ltr">PUT</code> و <code dir="ltr">PATCH</code>؟ (الإجابة: <code dir="ltr">PUT</code> استبدال كامل للمورد، <code dir="ltr">PATCH</code> تعديل جزئي لحقول محددة).</li>
+<li><strong>Red Flag Answer:</strong> "<code dir="ltr">POST</code> هو نفسه <code dir="ltr">PUT</code> بس <code dir="ltr">POST</code> بنستخدمه للـ <bdi dir="ltr">Forms.</bdi>"</li>
+</ul>
+<h3 id="q3-senior-http11-http2-http3-using-var-client-new-httpclient-aspnet-core"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): ما الفرق الجوهري بين <bdi dir="ltr">HTTP/1.1</bdi> و <bdi dir="ltr">HTTP/2</bdi> و <bdi dir="ltr">HTTP/3</bdi>، ولماذا يُسبب <code dir="ltr">using var client = new HttpClient();</code> كارثة في <bdi dir="ltr">ASP.NET Core</bdi>؟</h3>
+<p><strong>Model Answer:</strong>
+<strong>HTTP/1.1</strong> نصي ويعاني من <bdi dir="ltr">Head-of-Line Blocking</bdi> فيضطر لفتح عدة اتصالات <bdi dir="ltr">TCP</bdi>؛ <strong>HTTP/2</strong> ثنائي ويضيف <strong>Multiplexing</strong> لعشرات الطلبات فوق اتصال <bdi dir="ltr">TCP</bdi> واحد مع ضغط <bdi dir="ltr">Headers</bdi>؛ أما <strong>HTTP/3</strong> فيعمل فوق <strong>QUIC (UDP + TLS 1.3)</strong> ليزيل حتى الـ <bdi dir="ltr">TCP Head-of-Line Blocking</bdi> ويسرّع الاتصال على شبكات الموبايل. أما إنشاء <code dir="ltr">new HttpClient()</code> داخل <code dir="ltr">using</code> لكل طلب فيترك الـ <bdi dir="ltr">Sockets</bdi> في حالة <code dir="ltr">TIME_WAIT</code> مما يسبب <strong>Socket Exhaustion</strong> تحت الضغط؛ والحل الرسمي في .<bdi dir="ltr">NET</bdi> هو <strong><code dir="ltr">IHttpClientFactory</code></strong>!</p>
+<ul>
+<li><strong>Follow-up:</strong> ما هو <bdi dir="ltr">CORS Preflight</bdi> وهل يحمي الـ <bdi dir="ltr">API</bdi> من هجوم عبر <bdi dir="ltr">Postman</bdi> أو <code dir="ltr">curl</code>؟ (الإجابة: طلب <code dir="ltr">OPTIONS</code> يرسله المتصفح فقط؛ ولا يحمي من <bdi dir="ltr">Postman</bdi> أو <code dir="ltr">curl</code> — الحماية الحقيقية تكون بالـ <bdi dir="ltr">Authentication</bdi> و <bdi dir="ltr">Authorization</bdi> على السيرفر!).</li>
+<li><strong>Red Flag Answer:</strong> "<bdi dir="ltr">CORS</bdi> هو نظام أمان على السيرفر يمنع أي أحد يستخدم <bdi dir="ltr">Postman</bdi> يضرب الـ <bdi dir="ltr">API.</bdi>"</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة السريعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>رحلة الطلب</strong></td>
+<td><code dir="ltr">DNS</code> -&gt; <code dir="ltr">TCP + TLS</code> -&gt; <code dir="ltr">HTTP Request</code> -&gt; <code dir="ltr">Kestrel</code> -&gt; <code dir="ltr">Middleware Pipeline</code> -&gt; <code dir="ltr">Endpoint</code> -&gt; <code dir="ltr">Response</code></td>
+</tr>
+<tr>
+<td><strong>ترتيب <bdi dir="ltr">Middleware</bdi> في .<bdi dir="ltr">NET</bdi></strong></td>
+<td><code dir="ltr">ExceptionHandler</code> -&gt; <code dir="ltr">HTTPS</code> -&gt; <code dir="ltr">Routing</code> -&gt; <code dir="ltr">CORS</code> -&gt; <strong><code dir="ltr">Authentication</code></strong> -&gt; <strong><code dir="ltr">Authorization</code></strong> -&gt; <code dir="ltr">Endpoints</code></td>
+</tr>
+<tr>
+<td><strong>أهم أكواد الحالة</strong></td>
+<td><code dir="ltr">200</code>, <code dir="ltr">201</code>, <code dir="ltr">204</code>, <code dir="ltr">304</code>, <code dir="ltr">400</code>, <code dir="ltr">401</code> (Who?), <code dir="ltr">403</code> (Allowed?), <code dir="ltr">404</code>, <code dir="ltr">409</code>, <code dir="ltr">429</code>, <code dir="ltr">500</code>, <code dir="ltr">503</code></td>
+</tr>
+<tr>
+<td><strong>Idempotency</strong></td>
+<td><code dir="ltr">GET/PUT/DELETE</code> = Idempotent · <code dir="ltr">POST</code> = ليس <bdi dir="ltr">Idempotent</bdi> (استخدم <code dir="ltr">Idempotency-Key</code>!)</td>
+</tr>
+<tr>
+<td><strong><bdi dir="ltr">HTTP Calls</bdi> في .<bdi dir="ltr">NET</bdi></strong></td>
+<td>استخدم دائماً <strong><code dir="ltr">IHttpClientFactory</code></strong> (ممنوع <code dir="ltr">using var c = new HttpClient()</code>)</td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 06: Synchronous vs Asynchronous Programming in .NET (`async`/`await`, Thread Pool &amp; `CancellationToken`)</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-06-synchronous-vs-asynchronous-programming-in-net-asyncawait-thread-pool-cancellationtoken">Unit 06: Synchronous vs Asynchronous Programming in .NET (<code dir="ltr">async</code>/<code dir="ltr">await</code>, Thread Pool &amp; <code dir="ltr">CancellationToken</code>)</h1>
+<blockquote>
+<p><strong>Official Source Basis:</strong> Microsoft Learn — <em>Asynchronous programming with async and await</em><br/>
+<strong>Target Stack:</strong> C# / .NET 8/9/10 · ASP.NET Core Thread Pool · Task Parallel Library (TPL)</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>السؤال الثامن في البوست هو: <strong>"إيه الفرق بين الـ <bdi dir="ltr">Synchronous</bdi> والـ <bdi dir="ltr">Asynchronous</bdi>؟"</strong> — وهو من أكثر المواضيع التي يسيء المطورون فهمها! فالكثيرون يظنون أن <code dir="ltr">async/await</code> يعني "تشغيل الكود على <bdi dir="ltr">Thread</bdi> جديد ليعمل أسرع"! استناداً إلى الوثائق الرسمية من <strong>Microsoft Learn (<code dir="ltr">Asynchronous programming with async and await</code>)</strong>:</p>
+<ul>
+<li><strong>الفرق الجوهري:</strong></li>
+<li><strong><bdi dir="ltr">Synchronous</bdi> (المتزامن — <bdi dir="ltr">Blocking</bdi>):</strong> الخيط (<strong>Thread</strong>) يرسل طلب <bdi dir="ltr">SQL Server</bdi> أو <bdi dir="ltr">HTTP API</bdi>، ثم <strong>يقف محجوزاً وعاطلاً تماماً (<code dir="ltr">Blocked</code>)</strong> ينتظر الرد لمدة <code dir="ltr">100 ms</code> دون أن يخدم أي مستخدم آخر!</li>
+<li><strong><bdi dir="ltr">Asynchronous</bdi> (غير المتزامن — <bdi dir="ltr">Non-Blocking I/O</bdi>):</strong> الخيط يرسل طلب <bdi dir="ltr">SQL Server</bdi> بـ <code dir="ltr">await cmd.ExecuteReaderAsync(ct)</code>، ثم <strong>يعود فوراً إلى الـ .<bdi dir="ltr">NET Thread Pool</bdi> ليخدم مستخدمين آخرين</strong>! وعندما يرد <bdi dir="ltr">SQL Server</bdi> عبر مقاطعة نظام التشغيل (<strong>I/O Completion Port — IOCP</strong>)، يأخذ أي خيط متاح من الـ <bdi dir="ltr">Pool</bdi> ويكمل بقية الدالة!</li>
+<li><strong>الهدف الحقيقي من <code dir="ltr">async</code>/<code dir="ltr">await</code> في <bdi dir="ltr">ASP.NET Core Backend:</bdi></strong></li>
+<li><strong>ليس تسريع الطلب الواحد</strong> (زمن <bdi dir="ltr">SQL</bdi> هو نفسه <code dir="ltr">100 ms</code>!)، بل <strong>مضاعفة قدرة التوسع (<bdi dir="ltr">Scalability / Throughput</bdi>)</strong> للسيرفر! بدلاً من أن يختنق السيرفر عند 100 مستخدم متزامن، يخدم <strong>آلاف الطلبات المتزامنة</strong> بنفس العدد الصغير من الـ <bdi dir="ltr">Threads</bdi> بدون <strong>Thread Pool Starvation</strong>!</li>
+<li><strong>الفرق الحرج بين <bdi dir="ltr">I/O-Bound</bdi> و <bdi dir="ltr">CPU-Bound:</bdi></strong></li>
+<li><strong>I/O-Bound</strong> (استعلام <bdi dir="ltr">SQL Server</bdi>، قراءة ملف، استدعاء <bdi dir="ltr">HTTP API</bdi>، <bdi dir="ltr">Redis</bdi>): استخدم <strong><code dir="ltr">async</code>/<code dir="ltr">await</code> الحقيقي</strong> (<code dir="ltr">ToListAsync</code>, <code dir="ltr">GetAsync</code>) — <strong>لا يوجد <bdi dir="ltr">Thread</bdi> ينتظر في الخلفية ("<bdi dir="ltr">There Is No Thread</bdi>!")</strong>.</li>
+<li><strong>CPU-Bound</strong> (ضغط فيديو، حسابات رياضية ثقيلة، تشفير): الـ <code dir="ltr">async</code> وحده لا يفيدك لأن الـ <bdi dir="ltr">CPU</bdi> مشغول فعلاً؛ نستخدم <code dir="ltr">Task.Run</code> في تطبيقات <bdi dir="ltr">Desktop/UI</bdi> لتجنب تجميد الشاشة، أما في <bdi dir="ltr">ASP.NET Core</bdi> فغالباً ننفذه مباشرة أو نرحّله لـ <strong>Background Worker / Queue</strong> (مثل <bdi dir="ltr">Hangfire / Azure Service Bus</bdi>)!</li>
+<li><strong>كيف يعمل <code dir="ltr">async</code>/<code dir="ltr">await</code> تحت الغطاء (<bdi dir="ltr">Compiler State Machine</bdi>):</strong>
+  مُترجم <bdi dir="ltr">C#</bdi> (<code dir="ltr">Roslyn</code>) يحوّل كل دالة <code dir="ltr">async</code> إلى <strong><code dir="ltr">IAsyncStateMachine</code> Struct</strong> يُقسّم الدالة عند كل نقطة <code dir="ltr">await</code> إلى حالات (<code dir="ltr">State 0</code>, <code dir="ltr">State 1</code>, <code dir="ltr">State 2</code>) ويحفظ المتغيرات المحلية، بحيث يُستأنف التنفيذ فور اكتمال الـ <code dir="ltr">Task</code> دون حجز أي <bdi dir="ltr">Thread</bdi>!</li>
+</ul>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Common Misconceptions Corrected</bdi> (أخطاء قاتلة تسقط سيرفرات .<bdi dir="ltr">NET</bdi> في الإنتاج!):</strong>
+1. <strong>كارثة <bdi dir="ltr">Sync-over-Async</bdi> (<code dir="ltr">.Result</code> / <code dir="ltr">.Wait()</code> / <code dir="ltr">.GetAwaiter().GetResult()</code>):</strong> كتابة <code dir="ltr">var data = GetOrdersAsync().Result;</code> داخل <bdi dir="ltr">ASP.NET Core</bdi> يحجز <bdi dir="ltr">Thread</bdi> من الـ <bdi dir="ltr">Thread Pool</bdi> منتظراً <bdi dir="ltr">Task</bdi> يحتاج <bdi dir="ltr">Thread</bdi> آخر من نفس الـ <bdi dir="ltr">Pool</bdi> ليكمل -&gt; يؤدي سريعاً إلى <strong>Thread Pool Starvation</strong> وتوقف السيرفر بالكامل (وفي البيئات ذات <code dir="ltr">SynchronizationContext</code> يسبب <strong><bdi dir="ltr">Deadlock</bdi> فوري</strong>)! القاعدة الذهبية: <strong><code dir="ltr">Async All the Way</code>!</strong>
+2. <strong>ممنوع <code dir="ltr">async void</code> (إلا لـ <bdi dir="ltr">UI Event Handlers</bdi>!):</strong> أي <bdi dir="ltr">Exception</bdi> يُرمى داخل <code dir="ltr">async void</code> لا يمكن التقاطه بـ <code dir="ltr">try/catch</code> ويُسقط الـ <bdi dir="ltr">Process</bdi> بالكامل (<code dir="ltr">Crash</code>)! استخدم دائماً <strong><code dir="ltr">async Task</code></strong>!</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<p>تخيل إنك مدير <strong>مطعم</strong> فيه <strong>4 جرسونات بس (<code dir="ltr">4 Thread Pool Threads</code>)</strong> ودخل 200 زبون:</p>
+<ul>
+<li><strong><bdi dir="ltr">Synchronous</bdi> (المتزامن):</strong> الجرسون رقم 1 ياخد طلب الزبون الأول، يروح يوديه للمطبخ (<code dir="ltr">SQL Server</code>)، <strong>ويفضل واقف قدام باب المطبخ 10 دقايق</strong> مش بيتحرك لحد ما الأكل يجهز! كده الـ 4 جرسونات وقفوا كلهم قدام المطبخ، والـ 196 زبون التانيين محدش بيعبرهم والمطعم يقف (<strong>Thread Pool Starvation</strong>)!</li>
+<li><strong>Asynchronous (<code dir="ltr">async</code>/<code dir="ltr">await</code>):</strong> الجرسون رقم 1 ياخد طلب الزبون الأول، يديه للمطبخ ويدوس على <strong>جرس الإشعار (<code dir="ltr">await</code> / IOCP)</strong>، <strong>ويرجع فوراً يخدم الزبون رقم 2 و 3 و 4</strong>! وأول ما الأكل يجهز والجرس يرن، أي جرسون فاضي ياخد الطبق يوديه للزبون! بنفس الـ 4 جرسونات قدرت تخدم 200 زبون بسلاسة!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-sequential-await-vs-concurrent-taskwhenall-cancellationtoken-in-net" style="text-align: right;">3.1 Sequential <code dir="ltr">await</code> vs Concurrent <code dir="ltr">Task.WhenAll</code> &amp; <code dir="ltr">CancellationToken</code> in .NET</h3>
+<p>لاحظ الفرق العملي الكبير بين تشغيل استعلامين مستقلين بالتسلسل مقابل تشغيلهما بالتوازي (مع تمرير <code dir="ltr">CancellationToken</code> لإلغاء الاستعلام في <bdi dir="ltr">SQL Server</bdi> فوراً لو أغلق المستخدم الصفحة!):</p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nf">DashboardService</span><span class="p">(</span><span class="n">IOrderReadRepo</span><span class="w"> </span><span class="n">orders</span><span class="p">,</span><span class="w"> </span><span class="n">ICustomerReadRepo</span><span class="w"> </span><span class="n">customers</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">DashboardDto</span><span class="o">&gt;</span><span class="w"> </span><span class="n">GetDashboardAsync</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">customerId</span><span class="p">,</span><span class="w"> </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">ct</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// تشغيل عمليتي I/O مستقلتين بالتوازي (ملاحظة: لا تستخدم نفس EF Core DbContext في Task.WhenAll!)</span>
+<span class="w">        </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">CustomerSummary</span><span class="o">&gt;</span><span class="w"> </span><span class="n">customerTask</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">customers</span><span class="p">.</span><span class="n">GetSummaryAsync</span><span class="p">(</span><span class="n">customerId</span><span class="p">,</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">IReadOnlyList</span><span class="o">&lt;</span><span class="n">OrderSummary</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">ordersTask</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orders</span><span class="p">.</span><span class="n">GetRecentAsync</span><span class="p">(</span><span class="n">customerId</span><span class="p">,</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span>
+
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">Task</span><span class="p">.</span><span class="n">WhenAll</span><span class="p">(</span><span class="n">customerTask</span><span class="p">,</span><span class="w"> </span><span class="n">ordersTask</span><span class="p">);</span><span class="w"> </span><span class="c1">// زمن الاستجابة = Max(T1, T2) بدلاً من T1 + T2!</span>
+
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="nf">DashboardDto</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="n">customerTask</span><span class="p">,</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">ordersTask</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<blockquote>
+<p><strong>انتبه بشدة في <bdi dir="ltr">EF Core:</bdi></strong> كائن <strong><code dir="ltr">DbContext</code> ليس <bdi dir="ltr">Thread-Safe</bdi>!</strong> لا تمرر نفس الـ <code dir="ltr">DbContext</code> إلى مهمتين متوازيتين داخل <code dir="ltr">Task.WhenAll</code> (سيضرب <code dir="ltr">InvalidOperationException: A second operation was started on this context instance</code>). إذا أردت تشغيل استعلامي <bdi dir="ltr">SQL</bdi> بالتوازي، استخدم <strong>اتصالين مستقلين</strong> (عبر <code dir="ltr">IDbContextFactory&lt;AppDbContext&gt;</code> أو <bdi dir="ltr">Dapper</bdi> بـ <code dir="ltr">SqlConnection</code> لكل مهمة)!</p>
+</blockquote>
+<h3 dir="ltr" id="32-task-vs-valuetask-zero-allocation-hot-paths-in-net" style="text-align: right;">3.2 <code dir="ltr">Task</code> vs <code dir="ltr">ValueTask</code> (Zero-Allocation Hot Paths in .NET)</h3>
+<ul>
+<li><strong><code dir="ltr">Task&lt;T&gt;</code></strong> هو <bdi dir="ltr">Class</bdi> (تخصيص على الـ <bdi dir="ltr">Heap</bdi> في كل استدعاء) — ممتاز لـ 95% من الكود.</li>
+<li><strong><code dir="ltr">ValueTask&lt;T&gt;</code></strong> هو <bdi dir="ltr">Struct</bdi>؛ إذا كانت الدالة ترجع النتيجة من <strong>In-Memory Cache</strong> بنسبة 95% من الوقت (<bdi dir="ltr">Synchronously</bdi>)، فـ <code dir="ltr">ValueTask&lt;T&gt;</code> يتجنب تخصيص كائن <code dir="ltr">Task</code> على الـ <bdi dir="ltr">Heap</bdi> تماماً فيقلل ضغط الـ <strong>Garbage Collector (GC)</strong>! (لكنه لا يُنتظر <code dir="ltr">await</code> أكثر من مرة واحدة!).</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li><strong>الفرق بين <bdi dir="ltr">Concurrency</bdi> (التزامن) و <bdi dir="ltr">Parallelism</bdi> (التوازي):</strong></li>
+<li><strong><bdi dir="ltr">Concurrency</bdi> (التزامن):</strong> التعامل مع عدة مهام في نفس الفترة الزمنية عبر تبديل العمل بينها أثناء فترات الانتظار (مثل <code dir="ltr">async</code>/<code dir="ltr">await</code> — حتى على <strong><bdi dir="ltr">Core</bdi> واحد</strong>!).</li>
+<li><strong><bdi dir="ltr">Parallelism</bdi> (التوازي):</strong> تنفيذ عدة مهام حسابية في <strong>نفس اللحظة الفيزيائية بالضبط</strong> على <strong>عدة <bdi dir="ltr">CPU Cores</bdi></strong> (<code dir="ltr">Parallel.ForEach</code>, <code dir="ltr">PLINQ</code>).</li>
+<li>كل <bdi dir="ltr">Parallelism</bdi> هو <bdi dir="ltr">Concurrency</bdi>، لكن ليس كل <bdi dir="ltr">Concurrency</bdi> هو <bdi dir="ltr">Parallelism</bdi>!</li>
+<li><strong>استخدام <code dir="ltr">ConfigureAwait(false)</code> في المكتبات (<bdi dir="ltr">Class Libraries</bdi>):</strong>
+   في كود الـ <bdi dir="ltr">Library</bdi> المشترك (الذي لا يحتاج العودة لـ <bdi dir="ltr">UI Thread</bdi>)، إضافة <code dir="ltr">.ConfigureAwait(false)</code> تتجنب محاولة استعادة الـ <code dir="ltr">SynchronizationContext</code> (في <bdi dir="ltr">WPF/WinForms/Legacy ASP.NET</bdi>) وتقلل خطر الـ <bdi dir="ltr">Deadlock</bdi>؛ أما في <strong>ASP.NET Core</strong> الحديث، فلا يوجد <code dir="ltr">SynchronizationContext</code> أصلاً!</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-synchronous-vs-asynchronous-asyncawait-vs-multi-threading-taskrun" style="text-align: right;">5.1 Synchronous vs Asynchronous (<code dir="ltr">async</code>/<code dir="ltr">await</code>) vs Multi-Threading (<code dir="ltr">Task.Run</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>المعيار</th>
+<th>Synchronous (Blocking)</th>
+<th>Asynchronous I/O (<code dir="ltr">async</code>/<code dir="ltr">await</code>)</th>
+<th>Multi-Threading (<code dir="ltr">Task.Run</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>حالة الـ <bdi dir="ltr">Thread</bdi> أثناء انتظار <bdi dir="ltr">SQL/HTTP</bdi></strong></td>
+<td>محجوز وعاطل (<code dir="ltr">Blocked</code>)</td>
+<td><strong>محرر فوراً لخدمة طلبات أخرى</strong></td>
+<td>يحجز <bdi dir="ltr">Thread</bdi> آخر من الـ <bdi dir="ltr">Pool</bdi>!</td>
+</tr>
+<tr>
+<td><strong>مناسب لـ</strong></td>
+<td>عمليات الذاكرة اللحظية السريعة</td>
+<td><strong>كل عمليات <bdi dir="ltr">I/O</bdi> (<bdi dir="ltr">SQL</bdi>, <bdi dir="ltr">HTTP</bdi>, <bdi dir="ltr">Redis</bdi>, <bdi dir="ltr">Disk</bdi>)</strong></td>
+<td>عمليات <strong>CPU-Bound</strong> في تطبيقات <bdi dir="ltr">UI/Desktop</bdi></td>
+</tr>
+<tr>
+<td><strong>الـ <bdi dir="ltr">Scalability</bdi> في <bdi dir="ltr">ASP.NET Core</bdi></strong></td>
+<td>ضعيفة (يختنق بالـ <bdi dir="ltr">Thread Pool</bdi>)</td>
+<td><strong>عالية جداً (آلاف الطلبات/ثانية)</strong></td>
+<td><strong>مضرة</strong> لو استخدمتها لـ <bdi dir="ltr">I/O</bdi> داخل <bdi dir="ltr">ASP.NET Core</bdi>!</td>
+</tr>
+<tr>
+<td><strong>خطر الـ <bdi dir="ltr">Deadlock / Starvation</bdi></strong></td>
+<td>مرتفع تحت الضغط</td>
+<td>منعدم إذا التزمت بـ <bdi dir="ltr">Async All the Way</bdi></td>
+<td>مرتفع إذا استُخدم مع <code dir="ltr">.Result</code>/<code dir="ltr">.Wait()</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> في <bdi dir="ltr">ASP.NET Core Backend</bdi>، اجعل <strong>كل عمليات <bdi dir="ltr">I/O</bdi></strong> (SQL Server, EF Core, Dapper, <code dir="ltr">HttpClient</code>, Redis, File I/O) <strong><code dir="ltr">async</code>/<code dir="ltr">await</code> مع تمرير <code dir="ltr">CancellationToken</code></strong> من أول الـ <bdi dir="ltr">Controller</bdi> حتى آخر طبقة (<code dir="ltr">Async All the Way</code>)، وتجنب تماماً <code dir="ltr">.Result</code> و <code dir="ltr">.Wait()</code> و <code dir="ltr">async void</code> ولفّ الـ <bdi dir="ltr">I/O</bdi> داخل <code dir="ltr">Task.Run</code>!</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>Synchronous Execution:</strong> تنفيذ متسلسل يحجز فيه الخيط أثناء انتظار اكتمال العملية (<bdi dir="ltr">Blocking</bdi>).</li>
+<li><strong>Asynchronous I/O:</strong> تنفيذ غير حاجز يحرر الخيط للـ <bdi dir="ltr">Thread Pool</bdi> أثناء انتظار استجابة الشبكة أو القرص أو <bdi dir="ltr">SQL Server.</bdi></li>
+<li><strong>Thread Pool Starvation:</strong> نضوب خيوط الـ <bdi dir="ltr">Thread Pool</bdi> بسبب حجزها بعمليات متزامنة أو <code dir="ltr">.Result</code>/<code dir="ltr">.Wait()</code> مما يوقف استجابة السيرفر لطلبات جديدة.</li>
+<li><strong>CancellationToken:</strong> آلية تعاونية في .<bdi dir="ltr">NET</bdi> لإلغاء العمليات الجارية (بما في ذلك إلغاء استعلام <bdi dir="ltr">SQL Server</bdi>!) بمجرد إغلاق العميل للاتصال أو انتهاء الـ <bdi dir="ltr">Timeout.</bdi></li>
+<li><strong>Concurrency vs Parallelism:</strong> التزامن هو إدارة عدة مهام معاً (حتى على نواة واحدة)، بينما التوازي هو تنفيذها في نفس اللحظة على عدة أنوية <bdi dir="ltr">CPU.</bdi></li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في <bdi dir="ltr">API</bdi> عالية الضغط بـ <bdi dir="ltr">ASP.NET Core</bdi> (2,000 طلب/ثانية):</p>
+<ul>
+<li>بمجرد قبول <code dir="ltr">CancellationToken ct</code> في الـ <bdi dir="ltr">Controller</bdi> وتمريره لـ <bdi dir="ltr">EF Core /</bdi> <code dir="ltr">SqlCommand.ExecuteReaderAsync(ct)</code> و <code dir="ltr">HttpClient.GetAsync(url, ct)</code>:</li>
+<li>لو ضغط المستخدم <bdi dir="ltr">Refresh 5</bdi> مرات متتالية أو أغلق المتصفح، يقوم <bdi dir="ltr">Kestrel</bdi> بإلغاء <code dir="ltr">ct</code>، فيرسل <code dir="ltr">Microsoft.Data.SqlClient</code> إشارة <strong>Attention Packet</strong> لـ <bdi dir="ltr">SQL Server</bdi> لوقف الاستعلام فوراً وتحرير <bdi dir="ltr">CPU</bdi> و <bdi dir="ltr">RAM</bdi> السيرفر!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-sync-over-async-result-wait-aspnet-core">Mistake 1: Sync-over-Async (<code dir="ltr">.Result</code> أو <code dir="ltr">.Wait()</code>) في <bdi dir="ltr">ASP.NET Core</bdi>!</h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (يحجز <bdi dir="ltr">Thread</bdi> من الـ <bdi dir="ltr">Pool</bdi> ويدمر قدرة التوسع ويسبب <bdi dir="ltr">Thread Pool Starvation</bdi>!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">public</span><span class="w"> </span><span class="n">OrderDto</span><span class="w"> </span><span class="nf">GetOrder</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">_orderRepo</span><span class="p">.</span><span class="n">GetByIdAsync</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="n">Result</span><span class="p">;</span><span class="w"> </span><span class="c1">// كارثة إنتاجية!</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong><bdi dir="ltr">GOOD</bdi> (<bdi dir="ltr">Async All the Way</bdi> مع <code dir="ltr">CancellationToken</code>!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="n">OrderDto</span><span class="o">?&gt;</span><span class="w"> </span><span class="n">GetOrderAsync</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">ct</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">_orderRepo</span><span class="p">.</span><span class="n">GetByIdAsync</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="mistake-2-async-void-taskrun-sql-aspnet-core-controller"><bdi dir="ltr">Mistake 2:</bdi> استخدام <code dir="ltr">async void</code> أو <code dir="ltr">Task.Run</code> حول كود <bdi dir="ltr">SQL</bdi> داخل <bdi dir="ltr">ASP.NET Core Controller</bdi></h3>
+<p><strong>BAD:</strong> <code dir="ltr">async void SendEmailAsync()</code> (أي <bdi dir="ltr">Exception</bdi> يسقط التطبيق كله!)؛ و <code dir="ltr">await Task.Run(() =&gt; _db.Orders.ToList())</code> (مجرد نقل <bdi dir="ltr">Blocking</bdi> من <bdi dir="ltr">Thread</bdi> إلى <bdi dir="ltr">Thread</bdi> آخر في نفس الـ <bdi dir="ltr">Pool</bdi>!).<br/>
+<strong>GOOD:</strong> استخدم <code dir="ltr">async Task</code> دائماً، واستخدم <code dir="ltr">await _db.Orders.ToListAsync(ct)</code> مباشرة دون <code dir="ltr">Task.Run</code>!</p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>التزم بقاعدة <code dir="ltr">Async All the Way</code></strong> من الـ <bdi dir="ltr">Endpoint</bdi> حتى طبقة قاعدة البيانات؛ لا تخلط <bdi dir="ltr">Sync</bdi> مع <bdi dir="ltr">Async.</bdi></li>
+<li><strong>مرّر <code dir="ltr">CancellationToken</code> دائماً</strong> لكل دالة <code dir="ltr">async</code> في <bdi dir="ltr">ASP.NET Core</bdi> ومرره لـ <bdi dir="ltr">SQL</bdi> و <code dir="ltr">HttpClient</code>.</li>
+<li><strong>استخدم <code dir="ltr">Task.WhenAll</code></strong> لتنفيذ استعلامات/نداءات <bdi dir="ltr">HTTP</bdi> مستقلة بالتوازي (مع اتصالات <bdi dir="ltr">DB</bdi> منفصلة، وليس نفس <code dir="ltr">DbContext</code>!).</li>
+<li><strong>ممنوع <code dir="ltr">async void</code></strong> في كود الـ <bdi dir="ltr">Backend</bdi>؛ استخدم <code dir="ltr">async Task</code> أو <code dir="ltr">BackgroundService</code> للمهام الخلفية!</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li>
+<p><strong>مقولة <bdi dir="ltr">Stephen Cleary</bdi> الشهيرة: "<bdi dir="ltr">There Is No Thread</bdi>!"</strong>
+  عندما تنفذ <code dir="ltr">await httpClient.GetStringAsync(url)</code> أو <code dir="ltr">await cmd.ExecuteReaderAsync()</code>, لا يوجد <strong>أي <bdi dir="ltr">Thread</bdi> في الخلفية</strong> ينتظر الرد! نظام التشغيل يسجل الـ <bdi dir="ltr">Request</bdi> في الـ <bdi dir="ltr">Network Card Driver /</bdi> <strong>I/O Completion Port (IOCP)</strong>، وعندما تصل البايتات يُطلق <bdi dir="ltr">Hardware Interrupt</bdi> يوقظ خيطاً من الـ .<bdi dir="ltr">NET Thread Pool</bdi> لإكمال الـ <bdi dir="ltr">State Machine</bdi>! لهذا يستطيع سيرفر واحد بـ 8 <bdi dir="ltr">Cores</bdi> خدمة <strong>10,000+ اتصال متزامن</strong>!</p>
+</li>
+<li>
+<p><strong>فخ <code dir="ltr">Task</code> بدون <code dir="ltr">await</code> داخل <code dir="ltr">using</code>:</strong> إذا كتبت <code dir="ltr">using var conn = new SqlConnection(connStr); return conn.ExecuteScalarAsync(ct);</code> بدون <code dir="ltr">await</code> (تظنها <bdi dir="ltr">Optimization</bdi>!)، سيتم استدعاء <code dir="ltr">conn.Dispose()</code> وإغلاق الاتصال <strong>قبل</strong> أن ينتهي الاستعلام فينفجر بـ <code dir="ltr">ObjectDisposedException</code>! دائماً ضع <code dir="ltr">await</code> داخل بلوك <code dir="ltr">using</code> أو <code dir="ltr">try/catch</code>!</p>
+</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-synchronous-asynchronous-asyncawait-sql"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): إيه الفرق بين <bdi dir="ltr">Synchronous</bdi> و <bdi dir="ltr">Asynchronous</bdi>، وهل <code dir="ltr">async/await</code> بيخلي استعلام <bdi dir="ltr">SQL</bdi> الواحد يخلص أسرع؟</h3>
+<p><strong>Model Answer:</strong>
+في <strong>Synchronous</strong> يظل الـ <bdi dir="ltr">Thread</bdi> محجوزاً وعاطلاً حتى يعود الرد من <bdi dir="ltr">SQL/HTTP</bdi>؛ أما في <strong>Asynchronous (<code dir="ltr">async</code>/<code dir="ltr">await</code>)</strong> فيتحرر الـ <bdi dir="ltr">Thread</bdi> فوراً للـ <bdi dir="ltr">Thread Pool</bdi> ليخدم طلبات أخرى ويعود لإكمال الدالة عند وصول الرد. و <strong><code dir="ltr">async</code>/<code dir="ltr">await</code> لا يسرّع الاستعلام الواحد</strong> (زمن <bdi dir="ltr">SQL</bdi> هو نفسه)، لكنه يضاعف <strong>قدرة السيرفر على خدمة آلاف المستخدمين المتزامنين (<bdi dir="ltr">Scalability</bdi>)</strong> بنفس العدد القليل من الـ <bdi dir="ltr">Threads</bdi>!</p>
+<ul>
+<li><strong>Follow-up:</strong> إيه الفرق بين <code dir="ltr">Concurrency</code> و <code dir="ltr">Parallelism</code>؟ (الإجابة: <bdi dir="ltr">Concurrency</bdi> إدارة عدة مهام في نفس الفترة ولو على <bdi dir="ltr">Core</bdi> واحد؛ <bdi dir="ltr">Parallelism</bdi> تنفيذها في نفس اللحظة على عدة <bdi dir="ltr">Cores</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "<code dir="ltr">async/await</code> بيشغّل كل طلب على <bdi dir="ltr">CPU Core</bdi> جديد فيخلص في نص الوقت."</li>
+</ul>
+<h3 id="q2-mid-result-wait-async-void-aspnet-core"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): ليه استخدام <code dir="ltr">.Result</code> أو <code dir="ltr">.Wait()</code> أو <code dir="ltr">async void</code> خطير جداً في <bdi dir="ltr">ASP.NET Core</bdi>؟</h3>
+<p><strong>Model Answer:</strong></p>
+<ul>
+<li><strong><code dir="ltr">.Result</code> / <code dir="ltr">.Wait()</code> (Sync-over-Async):</strong> يحجز خيطاً من الـ <bdi dir="ltr">Thread Pool</bdi> منتظراً <bdi dir="ltr">Task</bdi> يحتاج خيطاً ليكمل، مما يؤدي سريعاً إلى <strong>Thread Pool Starvation</strong> وتوقف استجابة السيرفر تحت الضغط (أو <bdi dir="ltr">Deadlock</bdi> في وجود <code dir="ltr">SynchronizationContext</code>).</li>
+<li><strong><code dir="ltr">async void</code>:</strong> لا يرجع <code dir="ltr">Task</code> فلا يمكن انتظاره أو التقاط الـ <bdi dir="ltr">Exceptions</bdi> منه عبر <code dir="ltr">try/catch</code>؛ أي خطأ غير مُمسك داخله يُسقط عملية التطبيق بالكامل (<code dir="ltr">Process Crash</code>)!</li>
+<li><strong>Follow-up:</strong> لماذا نمرر <code dir="ltr">CancellationToken</code> إلى استعلامات <bdi dir="ltr">SQL</bdi> في <bdi dir="ltr">ASP.NET Core</bdi>؟ (الإجابة: لإلغاء الاستعلام في <bdi dir="ltr">SQL Server</bdi> فوراً عند إغلاق العميل للاتصال وتوفير موارد السيرفر).</li>
+<li><strong>Red Flag Answer:</strong> "<code dir="ltr">.Result</code> عادي طالما الاستعلام سريع."</li>
+</ul>
+<h3 id="q3-senior-dashboard-taskwhenalldborderstolistasync-dbcustomerstolistasync-appdbcontext"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): مطور حاول تسريع شاشة <bdi dir="ltr">Dashboard</bdi> باستخدام <code dir="ltr">Task.WhenAll(db.Orders.ToListAsync(), db.Customers.ToListAsync())</code> على نفس الـ <code dir="ltr">AppDbContext</code>، فانهار الإنتاج! ما الخطأ ولماذا، وما الحل الصحيح؟</h3>
+<p><strong>Model Answer:</strong>
+الخطأ هو أن <strong><code dir="ltr">EF Core DbContext</code> ليس <bdi dir="ltr">Thread-Safe</bdi></strong> ولا يدعم تنفيذ عمليتين متزامنتين على نفس الـ <bdi dir="ltr">Instance</bdi> ونفس <code dir="ltr">SqlConnection</code>؛ فيرمي <code dir="ltr">InvalidOperationException</code>! الحل الصحيح لتشغيل الاستعلامين بالتوازي هو إنشاء <code dir="ltr">DbContext</code> مستقل لكل مهمة عبر <strong><code dir="ltr">IDbContextFactory&lt;AppDbContext&gt;</code></strong> (أو استخدام <bdi dir="ltr">Dapper</bdi> مع <code dir="ltr">SqlConnection</code> مستقل لكل <bdi dir="ltr">Task</bdi> داخل <code dir="ltr">Task.WhenAll</code>)، مع مراعاة حجم الـ <bdi dir="ltr">Connection Pool.</bdi></p>
+<ul>
+<li><strong>Follow-up:</strong> متى تفضّل <code dir="ltr">ValueTask&lt;T&gt;</code> على <code dir="ltr">Task&lt;T&gt;</code>؟ (الإجابة: في الـ <bdi dir="ltr">Hot Paths</bdi> عالية التردد التي تكتمل غالباً <bdi dir="ltr">Synchronously</bdi> من <bdi dir="ltr">Memory Cache</bdi> لتجنب تخصيص كائن <code dir="ltr">Task</code> على الـ <bdi dir="ltr">Heap</bdi> وتقليل ضغط <bdi dir="ltr">GC</bdi>).</li>
+<li><strong>Red Flag Answer:</strong> "نحط <code dir="ltr">lock(_db)</code> حول الـ <code dir="ltr">Task.WhenAll</code>." (ممنوع <code dir="ltr">await</code> داخل <code dir="ltr">lock</code> أصلاً ويحولها لتنفيذ تسلسلي!).</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة السريعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>الهدف من <code dir="ltr">async</code>/<code dir="ltr">await</code></strong></td>
+<td>تحرير الـ <bdi dir="ltr">Thread</bdi> أثناء انتظار <bdi dir="ltr">I/O</bdi> لتعظيم <strong>Scalability</strong> (وليس تسريع الطلب الواحد!)</td>
+</tr>
+<tr>
+<td><strong>ممنوعات قاتلة في .<bdi dir="ltr">NET</bdi></strong></td>
+<td>ممنوع <code dir="ltr">.Result</code> / <code dir="ltr">.Wait()</code> · ممنوع <code dir="ltr">async void</code> · ممنوع <code dir="ltr">Task.Run</code> لـ <bdi dir="ltr">I/O</bdi> في <bdi dir="ltr">ASP.NET Core</bdi></td>
+</tr>
+<tr>
+<td><strong>التنفيذ المتوازي لـ <bdi dir="ltr">I/O</bdi></strong></td>
+<td><code dir="ltr">await Task.WhenAll(t1, t2)</code> (استخدم <code dir="ltr">IDbContextFactory</code> مع <bdi dir="ltr">EF Core</bdi> — <code dir="ltr">DbContext</code> غير <bdi dir="ltr">Thread-Safe</bdi>!)</td>
+</tr>
+<tr>
+<td><strong>إلغاء الطلبات</strong></td>
+<td>مرّر <code dir="ltr">CancellationToken ct</code> من <bdi dir="ltr">Controller</bdi> حتى <bdi dir="ltr">SQL Server</bdi> و <code dir="ltr">HttpClient</code></td>
+</tr>
+<tr>
+<td><strong><code dir="ltr">await</code> داخل <code dir="ltr">using</code>/<code dir="ltr">try</code></strong></td>
+<td>لا تحذف <code dir="ltr">await</code> أبداً داخل <code dir="ltr">using</code> أو <code dir="ltr">try/catch</code> وإلا سيُغلق المورد قبل اكتمال الـ <bdi dir="ltr">Task</bdi>!</td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

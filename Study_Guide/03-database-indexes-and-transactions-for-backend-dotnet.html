@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit 03: Database Indexes &amp; Transactions for Backend Interviews (.NET + SQL Server Bridge)</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#1-slide-recap" style="display:inline-block;">1. Slide Recap</a></li>
+<li><a dir="ltr" href="#2-from-zero" style="display:inline-block;">2. From Zero</a></li>
+<li><a dir="ltr" href="#3-deep-dive" style="display:inline-block;">3. Deep Dive</a></li>
+<li><a dir="ltr" href="#4-beyond-the-slides" style="display:inline-block;">4. Beyond the Slides</a></li>
+<li><a dir="ltr" href="#5-comparisons" style="display:inline-block;">5. Comparisons</a></li>
+<li><a dir="ltr" href="#6-definitions" style="display:inline-block;">6. Definitions</a></li>
+<li><a dir="ltr" href="#7-real-world-usage" style="display:inline-block;">7. Real-World Usage</a></li>
+<li><a dir="ltr" href="#8-common-mistakes" style="display:inline-block;">8. Common Mistakes</a></li>
+<li><a dir="ltr" href="#9-best-practices" style="display:inline-block;">9. Best Practices</a></li>
+<li><a dir="ltr" href="#10-senior-insights" style="display:inline-block;">10. Senior Insights</a></li>
+<li><a dir="ltr" href="#11-interview-questions" style="display:inline-block;">11. Interview Questions</a></li>
+<li><a dir="ltr" href="#12-cheat-sheet" style="display:inline-block;">12. Cheat Sheet</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="unit-03-database-indexes-transactions-for-backend-interviews-net-sql-server-bridge">Unit 03: Database Indexes &amp; Transactions for Backend Interviews (.NET + SQL Server Bridge)</h1>
+<blockquote>
+<p><strong>Official Source Basis:</strong> Microsoft Learn — <em>SQL Server Index Architecture and Design Guide</em> &amp; <em>Transactions (Transact-SQL)</em><br/>
+<strong>Target Stack:</strong> Microsoft SQL Server 2025 · .NET 8/9/10 (<code dir="ltr">EF Core</code> / <code dir="ltr">Dapper</code> / <code dir="ltr">Microsoft.Data.SqlClient</code>)</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="1-slide-recap" style="text-align: right;">1. Slide Recap</h2>
+<p>اثنين من أهم النقاط في البوست هما: <strong>"إزاي الـ <bdi dir="ltr">Database Index</bdi> بيشتغل؟"</strong> و <strong>"يعني إيه <bdi dir="ltr">Database Transaction</bdi> وإمتى نحتاجها؟"</strong>. وبما إنك درست تفاصيلهم العميقة بالفعل في <strong>Session 08</strong> و <strong>Session 09</strong>، هذه الوحدة مصممة خصيصاً لربطهما بـ <strong>كود الـ .<bdi dir="ltr">NET Backend</bdi></strong> وكيفية الإجابة عليهما بعقلية مهندس <bdi dir="ltr">Backend</bdi> محترف في المقابلات:</p>
+<ul>
+<li><strong>كيف يعمل الـ <bdi dir="ltr">Database Index</bdi> داخلياً (<bdi dir="ltr">B-Tree Engine View</bdi>):</strong></li>
+<li><bdi dir="ltr">SQL Server</bdi> يخزّن البيانات في صفحات <strong><code dir="ltr">8 KB</code></strong>. بدون <bdi dir="ltr">Index</bdi> (جدول <strong>Heap</strong>)، البحث عن صف واحد يجبر المحرك على <strong>Table Scan (<code dir="ltr">O(N)</code>)</strong> — قراءة كل صفحات الجدول!</li>
+<li>الـ <strong>B-Tree Index</strong> ينظّم مفاتيح البحث في شجرة متوازنة (<code dir="ltr">Root -&gt; Intermediate -&gt; Leaf</code>) بارتفاع 3–4 مستويات فقط لملايين الصفوف -&gt; فينخفض البحث من 100,000 صفحة إلى <strong>3–4 Logical Reads (<code dir="ltr">Index Seek</code>, <code dir="ltr">O(log N)</code>)</strong>!</li>
+<li><strong><bdi dir="ltr">Clustered Index</bdi> (واحد فقط لكل جدول):</strong> يرتّب صفحات البيانات الفيزيائية نفسها في مستوى الـ <bdi dir="ltr">Leaf.</bdi></li>
+<li><strong><bdi dir="ltr">Non-Clustered Index</bdi> (حتى 999):</strong> شجرة منفصلة تحتوي على مفتاح البحث + مؤشر للـ <bdi dir="ltr">Clustered Key</bdi>؛ وإذا احتاج الاستعلام أعمدة غير موجودة فيه يعمل <strong>Key Lookup</strong> المكلف — والذي نقضي عليه بـ <strong>Covering Index (<code dir="ltr">INCLUDE</code>)</strong>!</li>
+<li><strong>تكلفة الـ <bdi dir="ltr">Index:</bdi></strong> يسرّع <code dir="ltr">SELECT</code> و <code dir="ltr">WHERE</code> و <code dir="ltr">JOIN</code> و <code dir="ltr">ORDER BY</code>، لكنه يبطّئ <code dir="ltr">INSERT</code>/<code dir="ltr">UPDATE</code>/<code dir="ltr">DELETE</code> ويزيد مساحة التخزين و الـ <strong>Page Splits</strong>!</li>
+<li><strong>يعني إيه <bdi dir="ltr">Database Transaction</bdi> وإمتى نحتاجها؟</strong></li>
+<li>هي <strong>وحدة عمل منطقية واحدة (<bdi dir="ltr">Logical Unit of Work</bdi>)</strong> تضم عملية أو أكثر (<code dir="ltr">INSERT</code>, <code dir="ltr">UPDATE</code>, <code dir="ltr">DELETE</code>) تحكمها خصائص <strong>ACID</strong>: <strong>Atomicity</strong> (الكل ينجح معاً <code dir="ltr">COMMIT</code> أو الكل يُلغى <code dir="ltr">ROLLBACK</code>)، <strong>Consistency</strong> (احترام القيود)، <strong>Isolation</strong> (عدم تداخل المعاملات المتزامنة + استخدام <strong><code dir="ltr">RCSI</code></strong> بدل <code dir="ltr">NOLOCK</code>)، و <strong>Durability</strong> (الحفظ الدائم عبر <strong>Write-Ahead Logging <code dir="ltr">.ldf</code></strong>).</li>
+<li><strong>متى نحتاجها في كود .<bdi dir="ltr">NET</bdi>؟</strong> في أي عملية تتضمن <strong>أكثر من خطوة كتابة مترابطة</strong> (تحويل بنكي: خصم + إضافة، إنشاء طلب: حفظ <code dir="ltr">Order</code> + حفظ <code dir="ltr">OrderItems</code> + خصم <code dir="ltr">Inventory</code> + كتابة <code dir="ltr">OutboxMessage</code>!).</li>
+</ul>
+<blockquote class="callout-warning">
+<p>⚠️ تنبيه:
+<strong><bdi dir="ltr">Common Misconceptions Corrected</bdi> (أخطاء يقع فيها مطورو .<bdi dir="ltr">NET</bdi> مع <bdi dir="ltr">SQL Server</bdi>!):</strong>
+1. <strong>خرافة "أضيف <bdi dir="ltr">Index</bdi> على كل عمود في الجدول عشان الاستعلامات تبقى طيارة":</strong> كارثة! الإفراط في الفهارس (<strong>Over-Indexing</strong>) يضاعف زمن الكتابة ويستهلك <bdi dir="ltr">RAM</bdi> الـ <bdi dir="ltr">Buffer Pool</bdi> ويزيد احتمالية الـ <bdi dir="ltr">Deadlocks</bdi>!
+2. <strong>فخ <code dir="ltr">NVARCHAR</code> vs <code dir="ltr">VARCHAR</code> في <bdi dir="ltr">EF Core / Dapper</bdi> (<bdi dir="ltr">Implicit Conversion</bdi>):</strong> لو عمود <code dir="ltr">Phone</code> في <bdi dir="ltr">SQL Server</bdi> نوعه <code dir="ltr">VARCHAR(20)</code> وكود .<bdi dir="ltr">NET</bdi> أرسله كـ <code dir="ltr">NVARCHAR</code> (الافتراضي في <bdi dir="ltr">C#</bdi> <code dir="ltr">string</code>!)، <bdi dir="ltr">SQL Server</bdi> يعمل <strong><code dir="ltr">CONVERT_IMPLICIT</code> على العمود</strong> فيلغي الـ <code dir="ltr">Index Seek</code> ويحوله إلى <strong><code dir="ltr">Index Scan</code></strong> كامل!</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="2-from-zero" style="text-align: right;">2. From Zero</h2>
+<ul>
+<li><strong>الـ <bdi dir="ltr">Index</bdi> (الفهرس):</strong> زي <strong>فهرس كتاب من 1,000 صفحة</strong>؛ بدل ما تقلب 1,000 صفحة عشان تلاقي كلمة "<bdi dir="ltr">ACID</bdi>" (<code dir="ltr">Table Scan</code>)، بتبص في الفهرس المرتب هجائياً (<code dir="ltr">B-Tree</code>) فتروح مباشرة لصفحة 412 (<code dir="ltr">Index Seek</code>) في ثانيتين! لكن لو بتضيف فصل جديد كل دقيقة، تعديل الفهرس كل شوية بياخد وقت ومجهود (<code dir="ltr">Write Overhead</code>)!</li>
+<li><strong>الـ <bdi dir="ltr">Transaction</bdi> (المعاملة):</strong> زي <strong>تذكرة سفر ذهاب وعودة + حجز فندق في باقة واحدة</strong>؛ يا إما الطيران والفندق يتأكدوا مع بعض (<code dir="ltr">COMMIT</code>)، يا إما لو الفندق طلع محجوز بالكامل نلغي تذكرة الطيران أوتوماتيك (<code dir="ltr">ROLLBACK</code>) عشان ما تسافرش وتنام في الشارع (<code dir="ltr">Atomicity</code>)!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="3-deep-dive" style="text-align: right;">3. Deep Dive</h2>
+<h3 dir="ltr" id="31-connecting-net-ef-core-dapper-to-sql-server-indexes-transactions-properly" style="text-align: right;">3.1 Connecting .NET (EF Core / Dapper) to SQL Server Indexes &amp; Transactions Properly</h3>
+<p>لاحظ كيف يكتب الـ <bdi dir="ltr">Senior Backend Engineer</bdi> عملية إنشاء طلب + خصم مخزون داخل <bdi dir="ltr">Transaction</bdi> صريحة في .<bdi dir="ltr">NET</bdi> مع تجنب الأخطاء الكلاسيكية:</p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.Data.SqlClient</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">System.Data</span><span class="p">;</span>
+
+<span class="k">public</span><span class="w"> </span><span class="k">sealed</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nf">OrderPlacementService</span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">connectionString</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="n">Task</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">PlaceOrderAsync</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">productId</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">qty</span><span class="p">,</span><span class="w"> </span><span class="kt">decimal</span><span class="w"> </span><span class="n">unitPrice</span><span class="p">,</span><span class="w"> </span><span class="n">CancellationToken</span><span class="w"> </span><span class="n">ct</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SqlConnection</span><span class="p">(</span><span class="n">connectionString</span><span class="p">);</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">conn</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+
+<span class="w">        </span><span class="c1">// نفتح Explicit Transaction لأننا ننفذ خطوتين مترابطتين (خصم مخزون + إنشاء طلب)</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">SqlTransaction</span><span class="w"> </span><span class="n">tx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">SqlTransaction</span><span class="p">)</span><span class="k">await</span><span class="w"> </span><span class="n">conn</span><span class="p">.</span><span class="n">BeginTransactionAsync</span><span class="p">(</span><span class="n">IsolationLevel</span><span class="p">.</span><span class="n">ReadCommitted</span><span class="p">,</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span>
+<span class="w">        </span><span class="k">try</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// 1) خصم ذري للمخزون مع شرط منع السالب (يمنع Race Condition!)</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">stockCmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SqlCommand</span><span class="p">(</span>
+<span class="w">                </span><span class="s">"UPDATE dbo.Products SET Stock = Stock - @Qty WHERE ProductId = @Id AND Stock &gt;= @Qty;"</span><span class="p">,</span>
+<span class="w">                </span><span class="n">conn</span><span class="p">,</span><span class="w"> </span><span class="n">tx</span><span class="p">);</span>
+<span class="w">            </span><span class="n">stockCmd</span><span class="p">.</span><span class="n">Parameters</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"@Qty"</span><span class="p">,</span><span class="w"> </span><span class="n">SqlDbType</span><span class="p">.</span><span class="n">Int</span><span class="p">).</span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">qty</span><span class="p">;</span>
+<span class="w">            </span><span class="n">stockCmd</span><span class="p">.</span><span class="n">Parameters</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"@Id"</span><span class="p">,</span><span class="w"> </span><span class="n">SqlDbType</span><span class="p">.</span><span class="n">Int</span><span class="p">).</span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">productId</span><span class="p">;</span>
+
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">affected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">stockCmd</span><span class="p">.</span><span class="n">ExecuteNonQueryAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">affected</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">                </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="nf">InvalidOperationException</span><span class="p">(</span><span class="s">"Insufficient stock or product not found."</span><span class="p">);</span>
+
+<span class="w">            </span><span class="c1">// 2) إنشاء الطلب في نفس الـ Transaction</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">orderCmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SqlCommand</span><span class="p">(</span>
+<span class="w">                </span><span class="s">"INSERT INTO dbo.Orders (ProductId, Quantity, Total) OUTPUT INSERTED.OrderId VALUES (@Id, @Qty, @Total);"</span><span class="p">,</span>
+<span class="w">                </span><span class="n">conn</span><span class="p">,</span><span class="w"> </span><span class="n">tx</span><span class="p">);</span>
+<span class="w">            </span><span class="n">orderCmd</span><span class="p">.</span><span class="n">Parameters</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"@Id"</span><span class="p">,</span><span class="w"> </span><span class="n">SqlDbType</span><span class="p">.</span><span class="n">Int</span><span class="p">).</span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">productId</span><span class="p">;</span>
+<span class="w">            </span><span class="n">orderCmd</span><span class="p">.</span><span class="n">Parameters</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"@Qty"</span><span class="p">,</span><span class="w"> </span><span class="n">SqlDbType</span><span class="p">.</span><span class="n">Int</span><span class="p">).</span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">qty</span><span class="p">;</span>
+<span class="w">            </span><span class="n">orderCmd</span><span class="p">.</span><span class="n">Parameters</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"@Total"</span><span class="p">,</span><span class="w"> </span><span class="n">SqlDbType</span><span class="p">.</span><span class="n">Decimal</span><span class="p">).</span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">qty</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">unitPrice</span><span class="p">;</span>
+
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">orderId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)(</span><span class="k">await</span><span class="w"> </span><span class="n">orderCmd</span><span class="p">.</span><span class="n">ExecuteScalarAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">))</span><span class="o">!</span><span class="p">;</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="n">tx</span><span class="p">.</span><span class="n">CommitAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span><span class="w"> </span><span class="c1">// نجاح الخطوتين معاً!</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">orderId</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">catch</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="n">tx</span><span class="p">.</span><span class="n">RollbackAsync</span><span class="p">(</span><span class="n">CancellationToken</span><span class="p">.</span><span class="n">None</span><span class="p">);</span><span class="w"> </span><span class="c1">// إلغاء كل شيء عند أي خطأ!</span>
+<span class="w">            </span><span class="k">throw</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 dir="ltr" id="32-sargability-ef-core-queries-dont-kill-your-sql-index-from-c" style="text-align: right;">3.2 SARGability &amp; EF Core Queries (Don't Kill Your SQL Index From C#!)</h3>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="c1">// BAD: استدعاء .Year أو .ToLower() يولّد YEAR(OrderDate) = 2026 في SQL -&gt; يلغي Index Seek (Non-SARGable)!</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">badOrders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">db</span><span class="p">.</span><span class="n">Orders</span>
+<span class="w">    </span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">o</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">OrderDate</span><span class="p">.</span><span class="n">Year</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2026</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">ToListAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+
+<span class="c1">// GOOD: مقارنة نطاقية صريحة -&gt; SQL Server يستخدم Clustered/Non-Clustered Index Seek فوري!</span>
+<span class="n">DateTime</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="n">DateTime</span><span class="w"> </span><span class="n">end</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="p">(</span><span class="mi">2027</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">goodOrders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">db</span><span class="p">.</span><span class="n">Orders</span>
+<span class="w">    </span><span class="p">.</span><span class="n">AsNoTracking</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="n">Where</span><span class="p">(</span><span class="n">o</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">OrderDate</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">OrderDate</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">end</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">ToListAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+</code></pre></div>
+<hr/>
+<h2 dir="ltr" id="4-beyond-the-slides" style="text-align: right;">4. Beyond the Slides</h2>
+<ol>
+<li>
+<p><strong>مشكلة <bdi dir="ltr">N+1 Query</bdi> في <bdi dir="ltr">EF Core</bdi> (قاتل أداء <bdi dir="ltr">Backend</bdi> شهير!):</strong>
+   إذا جلبت 100 طلب من <bdi dir="ltr">SQL Server</bdi> ثم عملت <code dir="ltr">foreach</code> داخل <bdi dir="ltr">C#</bdi> وقرأت <code dir="ltr">order.Customer.Name</code> مع تفعيل <bdi dir="ltr">Lazy Loading</bdi>، سيبعث <bdi dir="ltr">EF Core</bdi> <strong>101 استعلام <bdi dir="ltr">SQL</bdi> منفصل</strong>! الحل: استخدام <strong>Projection (<code dir="ltr">Select</code>)</strong> أو <strong>Eager Loading (<code dir="ltr">Include</code>)</strong> لجلب المطلوب في استعلام واحد فقط، مع تفعيل <strong><code dir="ltr">AsNoTracking()</code></strong> لكل استعلامات القراءة!</p>
+</li>
+<li>
+<p><strong>مدة الـ <bdi dir="ltr">Transaction</bdi> في تطبيقات .<bdi dir="ltr">NET</bdi> (القاعدة الحديدية):</strong>
+<strong>لا تستدعِ أبداً <bdi dir="ltr">HTTP API</bdi> خارجي (مثل <bdi dir="ltr">Stripe / Paymob / Email SMTP</bdi>) داخل <code dir="ltr">BEGIN TRANSACTION</code> مفتوحة في <bdi dir="ltr">SQL Server</bdi>!</strong> لأن استدعاء <bdi dir="ltr">Stripe</bdi> قد يستغرق 3 ثوانٍ، وخلالها يمسك <bdi dir="ltr">SQL Server</bdi> <strong>Exclusive Locks (<code dir="ltr">X</code>)</strong> على جدول <code dir="ltr">Products</code>/<code dir="ltr">Accounts</code> فيتوقف مئات المستخدمين الآخرين ويحدث <strong>Lock Escalation &amp; Timeouts</strong>!</p>
+</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="5-comparisons" style="text-align: right;">5. Comparisons</h2>
+<h3 dir="ltr" id="51-index-seek-vs-index-scan-vs-key-lookup-what-interviewers-look-for" style="text-align: right;">5.1 Index Seek vs Index Scan vs Key Lookup (What Interviewers Look For)</h3>
+<table>
+<thead>
+<tr>
+<th>العملية في الـ <bdi dir="ltr">Execution Plan</bdi></th>
+<th>التعقيد</th>
+<th>متى تحدث؟</th>
+<th>الأداء</th>
+<th>كيف تُحسّنها؟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Index Seek</strong></td>
+<td><code dir="ltr">O(log N)</code></td>
+<td>شرط <code dir="ltr">WHERE</code> <bdi dir="ltr">SARGable</bdi> يطابق بداية مفتاح الـ <bdi dir="ltr">Index</bdi></td>
+<td><strong>الأسرع (3–4 <bdi dir="ltr">Pages</bdi>)</strong></td>
+<td>المعيار المثالي!</td>
+</tr>
+<tr>
+<td><strong>Index / Table Scan</strong></td>
+<td><code dir="ltr">O(N)</code></td>
+<td>غياب <bdi dir="ltr">Index</bdi>، أو <code dir="ltr">LIKE '%x%'</code>، أو دالة على العمود (<code dir="ltr">YEAR(Col)</code>)</td>
+<td>بطيء على الجداول الكبيرة</td>
+<td>أضف <bdi dir="ltr">Index</bdi> مناسب واجعل الشرط <bdi dir="ltr">SARGable</bdi></td>
+</tr>
+<tr>
+<td><strong>Key Lookup</strong></td>
+<td><code dir="ltr">O(K log N)</code></td>
+<td>الـ <bdi dir="ltr">Non-Clustered Index</bdi> لا يغطي كل أعمدة <code dir="ltr">SELECT</code></td>
+<td>بطيء لو عدد الصفوف <code dir="ltr">K</code> كبير</td>
+<td>أضف الأعمدة الإضافية في <strong><code dir="ltr">INCLUDE (Col1, Col2)</code></strong> (Covering Index)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision Rule:</strong> عند تحليل أي استعلام بطيء في .<bdi dir="ltr">NET + SQL Server:</bdi> ابحث في الـ <bdi dir="ltr">Execution Plan</bdi> عن <strong>Table/Index Scans</strong> و <strong>Key Lookups</strong> و <strong>Implicit Conversions</strong>، وتأكد أن كل معاملة متعددة الخطوات محمية بـ <strong>Explicit ACID Transaction</strong> قصيرة قدر الإمكان!</p>
+<hr/>
+<h2 dir="ltr" id="6-definitions" style="text-align: right;">6. Definitions</h2>
+<ul>
+<li><strong>B-Tree Index:</strong> شجرة بحث متوازنة تنظم مفاتيح الجدول لتقليل البحث من <code dir="ltr">O(N)</code> إلى <code dir="ltr">O(log N)</code>.</li>
+<li><strong>SARGable (Search Argument Able):</strong> استعلام يسمح للـ <bdi dir="ltr">Query Optimizer</bdi> باستخدام <code dir="ltr">Index Seek</code> بتجنب تطبيق دوال أو تحويلات ضمنية على العمود المفهرس.</li>
+<li><strong>Covering Index:</strong> فهرس غير عنقودي يحتوي (بالمفاتيح + <code dir="ltr">INCLUDE</code>) على كل الأعمدة التي يحتاجها الاستعلام فيلغي الـ <bdi dir="ltr">Key Lookup</bdi> تماماً.</li>
+<li><strong>ACID Transaction:</strong> وحدة عمل تضمن الذرية والاتساق والعزل والديمومة (<code dir="ltr">COMMIT</code> معاً أو <code dir="ltr">ROLLBACK</code> معاً).</li>
+<li><strong>N+1 Query Problem:</strong> خطأ شائع في الـ <bdi dir="ltr">ORMs</bdi> ينفذ استعلاماً لجلب القائمة ثم استعلاماً منفصلاً لكل عنصر داخل حلقة <code dir="ltr">foreach</code>.</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="7-real-world-usage" style="text-align: right;">7. Real-World Usage</h2>
+<p>في نظام حجز تذاكر أو متجر إلكتروني بـ <bdi dir="ltr">ASP.NET Core + SQL Server:</bdi></p>
+<ul>
+<li>عند الضغط على "شراء الآن": نستخدم <strong>Explicit Transaction</strong> (كما في الكود أعلاه) لخصم المخزون بشرط <code dir="ltr">WHERE Stock &gt;= @Qty</code> وإنشاء الطلب وكتابة <code dir="ltr">OutboxMessage</code> معاً، ثم نغلق الـ <bdi dir="ltr">Transaction</bdi> فوراً (خلال <code dir="ltr">5 ms</code>) قبل استدعاء بوابة الدفع أو إرسال الإيميل!</li>
+<li>وفي شاشة البحث: نستخدم <code dir="ltr">AsNoTracking()</code> + <code dir="ltr">Select</code> لـ <bdi dir="ltr">DTO +</bdi> شروط <bdi dir="ltr">SARGable + Covering Index</bdi> في <bdi dir="ltr">SQL Server -</bdi>&gt; استجابة <code dir="ltr">&lt; 10 ms</code> حتى مع 5 ملايين صف!</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="8-common-mistakes" style="text-align: right;">8. Common Mistakes</h2>
+<h3 id="mistake-1-http-sqltransaction"><bdi dir="ltr">Mistake 1:</bdi> استدعاء بوابة دفع <bdi dir="ltr">HTTP</bdi> خارجية داخل <code dir="ltr">SqlTransaction</code> مفتوحة!</h3>
+<p><strong><bdi dir="ltr">BAD</bdi> (يمسك <bdi dir="ltr">Database Locks</bdi> لعدة ثوانٍ ويوقف بقية المستخدمين ويسبب <bdi dir="ltr">Timeouts</bdi>!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">tx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">db</span><span class="p">.</span><span class="n">Database</span><span class="p">.</span><span class="n">BeginTransactionAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+<span class="k">await</span><span class="w"> </span><span class="nf">ReserveInventoryAsync</span><span class="p">(</span><span class="n">db</span><span class="p">,</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span>
+<span class="k">await</span><span class="w"> </span><span class="n">stripeClient</span><span class="p">.</span><span class="n">ChargeCardAsync</span><span class="p">(</span><span class="n">card</span><span class="p">,</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span><span class="w"> </span><span class="c1">// كارثة! الشبكة بطيئة والـ Locks محجوزة!</span>
+<span class="k">await</span><span class="w"> </span><span class="n">tx</span><span class="p">.</span><span class="n">CommitAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span>
+</code></pre></div>
+<p><strong><bdi dir="ltr">GOOD</bdi> (اجعل الـ <bdi dir="ltr">DB Transaction</bdi> قصيرة جداً في مللي ثوانٍ: احفظ الحالة <code dir="ltr">PendingPayment</code> -&gt; <code dir="ltr">Commit</code> -&gt; استدعِ <bdi dir="ltr">Stripe -</bdi>&gt; حدّث الحالة لـ <code dir="ltr">Paid</code> أو <code dir="ltr">Failed</code>!):</strong></p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="k">await</span><span class="w"> </span><span class="nf">ReserveInventoryAsPendingAsync</span><span class="p">(</span><span class="n">ct</span><span class="p">);</span><span class="w"> </span><span class="c1">// Transaction سريعة (&lt; 10ms)</span>
+<span class="kt">bool</span><span class="w"> </span><span class="n">paid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">stripeClient</span><span class="p">.</span><span class="n">ChargeCardAsync</span><span class="p">(</span><span class="n">card</span><span class="p">,</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span><span class="w"> </span><span class="c1">// خارج الـ DB Transaction!</span>
+<span class="k">await</span><span class="w"> </span><span class="nf">FinalizeOrderStatusAsync</span><span class="p">(</span><span class="n">paid</span><span class="p">,</span><span class="w"> </span><span class="n">ct</span><span class="p">);</span><span class="w"> </span><span class="c1">// Transaction سريعة ثانية (&lt; 10ms)</span>
+</code></pre></div>
+<h3 id="mistake-2-like-email-yearcreatedat-2026"><bdi dir="ltr">Mistake 2:</bdi> استخدام <code dir="ltr">LIKE '%email%'</code> أو <code dir="ltr">YEAR(CreatedAt) = 2026</code> على عمود مفهرس</h3>
+<p><strong>BAD:</strong> يمنع <code dir="ltr">Index Seek</code> ويحوله لـ <bdi dir="ltr">Full Scan</bdi> على ملايين الصفوف.<br/>
+<strong>GOOD:</strong> استخدم نطاقات تاريخ صريحة (<code dir="ltr">&gt;= '2026-01-01' AND &lt; '2027-01-01'</code>) و <bdi dir="ltr">Full-Text Search</bdi> للبحث داخل النصوص.</p>
+<hr/>
+<h2 dir="ltr" id="9-best-practices" style="text-align: right;">9. Best Practices</h2>
+<ol>
+<li><strong>اجعل كل <bdi dir="ltr">Transaction</bdi> قصيرة قدر الإمكان</strong> ولا تضع داخلها أي <bdi dir="ltr">I/O</bdi> خارجي (<bdi dir="ltr">HTTP / Email / File Upload</bdi>).</li>
+<li><strong>طابق أنواع <bdi dir="ltr">Parameters</bdi> في <bdi dir="ltr">C#</bdi> (<code dir="ltr">SqlDbType.VarChar</code> vs <code dir="ltr">NVarChar</code>)</strong> مع أنواع أعمدة <bdi dir="ltr">SQL Server</bdi> لتجنب <code dir="ltr">CONVERT_IMPLICIT</code>.</li>
+<li><strong>استخدم <code dir="ltr">AsNoTracking()</code> و <code dir="ltr">Select</code> Projection</strong> في كل استعلامات القراءة بـ <bdi dir="ltr">EF Core.</bdi></li>
+<li><strong>اختبر الاستعلامات الثقيلة بـ <code dir="ltr">SET STATISTICS IO, TIME ON</code></strong> والـ <bdi dir="ltr">Actual Execution Plan</bdi> قبل نشرها للإنتاج.</li>
+</ol>
+<hr/>
+<h2 dir="ltr" id="10-senior-insights" style="text-align: right;">10. Senior Insights</h2>
+<ul>
+<li>
+<p><strong>لماذا نستخدم <code dir="ltr">CancellationToken.None</code> في <code dir="ltr">await tx.RollbackAsync(CancellationToken.None)</code> داخل <code dir="ltr">catch</code>؟</strong>
+  ملاحظة ذهبية يلتقطها الـ <bdi dir="ltr">Seniors</bdi> فوراً في <bdi dir="ltr">Code Review</bdi>! إذا كان سبب الدخول في <code dir="ltr">catch</code> هو أن المستخدم ألغى الطلب (<code dir="ltr">ct</code> أصبح <bdi dir="ltr">Cancelled</bdi>)، فلو مرّرت نفس <code dir="ltr">ct</code> إلى <code dir="ltr">RollbackAsync(ct)</code> سيفشل الـ <bdi dir="ltr">Rollback</bdi> هو أيضاً بـ <code dir="ltr">OperationCanceledException</code>! تمرير <strong><code dir="ltr">CancellationToken.None</code></strong> يضمن اكتمال الـ <bdi dir="ltr">Rollback</bdi> بأمان!</p>
+</li>
+<li>
+<p><strong>قاعدة <code dir="ltr">SaveChangesAsync()</code> في <bdi dir="ltr">EF Core:</bdi></strong> افتراضياً، استدعاء <code dir="ltr">db.SaveChangesAsync()</code> واحد يلفّ كل التغييرات المجمّعة داخل <strong><bdi dir="ltr">Transaction</bdi> واحدة تلقائياً</strong>؛ لكن إذا كنت تنفّذ <strong>أكثر من <code dir="ltr">SaveChangesAsync()</code></strong> أو تدمج <bdi dir="ltr">EF Core</bdi> مع <bdi dir="ltr">Dapper/SQL Commands</bdi>، فيجب فتح <strong>Explicit Transaction (<code dir="ltr">BeginTransactionAsync</code>)</strong> صراحة!</p>
+</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="11-interview-questions" style="text-align: right;">11. Interview Questions</h2>
+<h3 id="q1-junior-database-index-indexes"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Junior</bdi>): إزاي الـ <bdi dir="ltr">Database Index</bdi> بيسرّع البحث، وإيه التمن اللي بندفعه لما نضيف <bdi dir="ltr">Indexes</bdi> كتير؟</h3>
+<p><strong>Model Answer:</strong>
+الـ <bdi dir="ltr">Index</bdi> ينظم مفاتيح العمود في شجرة متوازنة (<strong>B-Tree</strong>) تسمح بالوصول للصف في 3–4 قراءات (<code dir="ltr">Index Seek</code>, <code dir="ltr">O(log N)</code>) بدلاً من فحص الجدول كله (<code dir="ltr">Table Scan</code>, <code dir="ltr">O(N)</code>). الثمن الذي ندفعه مع كثرة الـ <bdi dir="ltr">Indexes</bdi> هو: إبطاء عمليات الكتابة (<code dir="ltr">INSERT</code>/<code dir="ltr">UPDATE</code>/<code dir="ltr">DELETE</code>) لأن كل فهرس يجب تحديثه مع كل تعديل، استهلاك مساحة تخزين و <bdi dir="ltr">RAM</bdi> إضافية في الـ <bdi dir="ltr">Buffer Pool</bdi>، وزيادة الـ <bdi dir="ltr">Page Splits.</bdi></p>
+<ul>
+<li><strong>Follow-up:</strong> ما الفرق بين <code dir="ltr">Clustered Index</code> و <code dir="ltr">Non-Clustered Index</code>؟ (الإجابة: الـ <bdi dir="ltr">Clustered</bdi> يرتّب صفوف الجدول الفيزيائية نفسها — واحد فقط للجدول؛ الـ <bdi dir="ltr">Non-Clustered</bdi> هيكل منفصل يشير للـ <bdi dir="ltr">Clustered Key</bdi> — حتى 999).</li>
+<li><strong>Red Flag Answer:</strong> "الـ <bdi dir="ltr">Index</bdi> بيسرّع القراءة والكتابة معاً."</li>
+</ul>
+<h3 id="q2-mid-database-transaction-transaction-net"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Mid</bdi>): إيه هي الـ <bdi dir="ltr">Database Transaction</bdi> وإمتى تحتاج تفتح <bdi dir="ltr">Transaction</bdi> صريحة في كود .<bdi dir="ltr">NET</bdi>؟</h3>
+<p><strong>Model Answer:</strong>
+الـ <strong>Transaction</strong> هي وحدة عمل ذرية تضمن تطبيق مجموعة أوامر <bdi dir="ltr">SQL</bdi> معاً (<code dir="ltr">COMMIT</code>) أو التراجع عنها جميعاً (<code dir="ltr">ROLLBACK</code>) وفق خصائص <strong>ACID</strong>. نحتاجها في .<bdi dir="ltr">NET</bdi> كلما كانت لدينا عمليتا كتابة أو أكثر مترابطتان منطقياً (مثل خصم رصيد + إضافة رصيد، أو خصم مخزون + إنشاء طلب + كتابة <bdi dir="ltr">Outbox Event</bdi>) بحيث لا يجوز أبداً تنفيذ إحداهما دون الأخرى.</p>
+<ul>
+<li><strong>Follow-up:</strong> لماذا يُعد استدعاء <bdi dir="ltr">HTTP API</bdi> خارجي (مثل بوابة دفع) داخل <code dir="ltr">SqlTransaction</code> مفتوحة خطأً كارثياً؟ (الإجابة: يحتجز <bdi dir="ltr">Database Locks</bdi> لثوانٍ طويلة أثناء انتظار الشبكة مما يسبب <bdi dir="ltr">Blocking chain</bdi> و <bdi dir="ltr">Timeouts</bdi> لبقية المستخدمين).</li>
+<li><strong>Red Flag Answer:</strong> "بنفتح <bdi dir="ltr">Transaction</bdi> قبل كل <code dir="ltr">SELECT</code> عشان البيانات تبقى أسرع."</li>
+</ul>
+<h3 id="q3-senior-ef-core-where-ophone-phone-8-index-phone-execution-plan-index-scan"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Senior</bdi>): استعلام في <bdi dir="ltr">EF Core</bdi> يبحث بـ <code dir="ltr">WHERE o.Phone == phone</code> على جدول فيه 8 مليون صف وعليه <bdi dir="ltr">Index</bdi> على <code dir="ltr">Phone</code>، ومع ذلك الـ <bdi dir="ltr">Execution Plan</bdi> يعمل <code dir="ltr">Index Scan</code> كامل! ما السبب المرجح وكيف تصلحه؟</h3>
+<p><strong>Model Answer:</strong>
+السبب الأشهر في .<bdi dir="ltr">NET + SQL Server</bdi> هو <strong>Data Type Mismatch (<code dir="ltr">CONVERT_IMPLICIT</code>)</strong>: عمود <code dir="ltr">Phone</code> في <bdi dir="ltr">SQL Server</bdi> معرف كـ <code dir="ltr">VARCHAR(20)</code> بينما <bdi dir="ltr">C#</bdi> <code dir="ltr">string</code> يُرسل افتراضياً كـ <strong><code dir="ltr">NVARCHAR(4000)</code></strong>! وبسبب أولوية الأنواع في <bdi dir="ltr">SQL Server</bdi> (<code dir="ltr">NVARCHAR</code> أعلى من <code dir="ltr">VARCHAR</code>)، يضطر المحرك لتحويل <strong>كل قيمة في عمود الجدول</strong> إلى <code dir="ltr">NVARCHAR</code> مما يدمر الـ <bdi dir="ltr">SARGability</bdi> ويحول الـ <code dir="ltr">Index Seek</code> إلى <code dir="ltr">Index Scan</code>! الحل: ضبط العمود في <bdi dir="ltr">EF Core Fluent API</bdi> بـ <strong><code dir="ltr">.IsUnicode(false)</code></strong> (أو استخدام <code dir="ltr">SqlDbType.VarChar</code> صراحة في <bdi dir="ltr">ADO.NET /</bdi> <code dir="ltr">DbString</code> في <bdi dir="ltr">Dapper</bdi>).</p>
+<ul>
+<li><strong>Follow-up:</strong> كيف تكتشف وتحل مشكلة <bdi dir="ltr">N+1 Query</bdi> في <bdi dir="ltr">EF Core</bdi>؟ (الإجابة: عبر مراقبة <bdi dir="ltr">SQL Logs</bdi> أو <bdi dir="ltr">MiniProfiler</bdi>، وحلها بـ <bdi dir="ltr">Projection</bdi> <code dir="ltr">Select</code> أو <code dir="ltr">Include</code> + <code dir="ltr">AsNoTracking()</code>).</li>
+<li><strong>Red Flag Answer:</strong> "نعمل <code dir="ltr">REBUILD INDEX</code> كل ساعة في <bdi dir="ltr">SQL Server.</bdi>"</li>
+</ul>
+<hr/>
+<h2 dir="ltr" id="12-cheat-sheet" style="text-align: right;">12. Cheat Sheet</h2>
+<table>
+<thead>
+<tr>
+<th>المفهوم</th>
+<th>القاعدة السريعة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Index Internals</strong></td>
+<td>B-Tree (<code dir="ltr">O(log N)</code> Seek vs <code dir="ltr">O(N)</code> Scan) · Clustered (1) vs Non-Clustered (<code dir="ltr">INCLUDE</code> لتجنب <bdi dir="ltr">Key Lookup</bdi>)</td>
+</tr>
+<tr>
+<td><strong>حافظ على الـ <bdi dir="ltr">Index</bdi> من <bdi dir="ltr">C#</bdi></strong></td>
+<td>تجنب <code dir="ltr">YEAR(Col)</code> / <code dir="ltr">.ToLower()</code> · طابق <code dir="ltr">VARCHAR</code> بـ <code dir="ltr">.IsUnicode(false)</code> · تجنب <code dir="ltr">LIKE '%x%'</code></td>
+</tr>
+<tr>
+<td><strong>متى نفتح <bdi dir="ltr">Transaction</bdi>؟</strong></td>
+<td>أي عمليتي كتابة مترابطتين أو أكثر (<bdi dir="ltr">Atomicity</bdi>) — واجعلها <strong>قصيرة بدون <bdi dir="ltr">HTTP Calls</bdi></strong>!</td>
+</tr>
+<tr>
+<td><strong>EF Core Read Best Practice</strong></td>
+<td><code dir="ltr">.AsNoTracking()</code> + <code dir="ltr">.Select(DTO)</code> لمنع <bdi dir="ltr">N+1</bdi> وتوفير الذاكرة</td>
+</tr>
+<tr>
+<td><strong><bdi dir="ltr">Rollback</bdi> الآمن في <code dir="ltr">catch</code></strong></td>
+<td>مرّر <code dir="ltr">CancellationToken.None</code> إلى <code dir="ltr">tx.RollbackAsync(CancellationToken.None)</code>!</td>
+</tr>
+</tbody>
+</table>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

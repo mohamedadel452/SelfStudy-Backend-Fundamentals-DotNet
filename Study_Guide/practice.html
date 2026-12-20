@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backend Engineering Fundamentals (.NET &amp; SQL Server) — Practice Arena &amp; Job-Market Mock Interview</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --accent: #0f766e;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #e2e8f0;
+  --inline-code-text: #0f172a;
+  --warn-bg: #fef3c7;
+  --warn-border: #d97706;
+  --tip-bg: #dcfce7;
+  --tip-border: #16a34a;
+  --note-bg: #e0f2fe;
+  --note-border: #0284c7;
+  --imp-bg: #f3e8ff;
+  --imp-border: #7c3aed;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-alt: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #334155;
+  --primary: #60a5fa;
+  --primary-soft: #1e3a8a;
+  --accent: #2dd4bf;
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --inline-code-bg: #1e293b;
+  --inline-code-text: #93c5fd;
+  --warn-bg: #451a03;
+  --warn-border: #f59e0b;
+  --tip-bg: #052e16;
+  --tip-border: #22c55e;
+  --note-bg: #082f49;
+  --note-border: #38bdf8;
+  --imp-bg: #2e1065;
+  --imp-border: #a78bfa;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  word-spacing: 0.03em;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.topbar a { color: var(--primary); text-decoration: none; font-weight: 700; }
+.topbar-nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.theme-btn {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 980px;
+  margin: 1.5rem auto 3rem;
+  padding: 2rem 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.4;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h1 {
+  font-size: 1.9rem;
+  border-bottom: 3px solid var(--primary);
+  padding-bottom: 0.6rem;
+  margin: 0 0 1.2rem 0;
+}
+h2 {
+  font-size: 1.4rem;
+  margin: 2.2rem 0 0.9rem 0;
+  padding-right: 0.75rem;
+  border-right: 4px solid var(--primary);
+}
+h3 { font-size: 1.12rem; margin: 1.6rem 0 0.7rem 0; color: var(--primary); }
+
+p { margin: 0.9rem 0; }
+ul, ol { padding-right: 1.6rem; margin: 0.8rem 0 1rem 0; }
+li { margin: 0.55rem 0; line-height: 1.95; }
+
+a { color: var(--primary); }
+bdi { unicode-bidi: isolate; }
+
+code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.06rem 0.38rem;
+  margin: 0 0.16rem;
+  border-radius: 5px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+pre, .codehilite {
+  direction: ltr !important;
+  text-align: left !important;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: 10px;
+  padding: 0.95rem 1.2rem;
+  overflow-x: auto;
+  margin: 1.2rem 0;
+  border: 1px solid #1e293b;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+pre code, .codehilite code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Pygments Highlighting (One-Dark inspired) */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #c084fc; font-weight: 600; }
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #86efac; }
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #94a3b8; font-style: italic; }
+.codehilite .mi, .codehilite .mf, .codehilite .m { color: #fbbf24; }
+.codehilite .nf, .codehilite .nb { color: #38bdf8; }
+.codehilite .o { color: #f472b6; }
+.codehilite .nv { color: #fdba74; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2rem 0;
+  font-size: 0.93rem;
+  break-inside: avoid;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.85rem;
+  vertical-align: top;
+}
+th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text);
+}
+tr:nth-child(even) td { background: rgba(148, 163, 184, 0.06); }
+
+blockquote {
+  margin: 1rem 0;
+  padding: 0.9rem 1.2rem;
+  border-right: 4px solid var(--note-border);
+  background: var(--note-bg);
+  border-radius: 8px;
+  break-inside: avoid;
+}
+blockquote.callout-warning { border-right-color: var(--warn-border); background: var(--warn-bg); }
+blockquote.callout-tip { border-right-color: var(--tip-border); background: var(--tip-bg); }
+blockquote.callout-important { border-right-color: var(--imp-border); background: var(--imp-bg); }
+
+details {
+  margin: 1rem 0;
+  padding: 0.8rem 1.1rem;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  break-inside: avoid;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.toc-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+.toc-box h3 { margin: 0 0 0.5rem 0; font-size: 1.05rem; }
+.toc-box ul {
+  margin: 0;
+  padding-right: 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.5rem;
+  list-style-type: disc;
+}
+.toc-box ul ul { display: none; }
+.toc-box li { margin: 0.15rem 0; font-size: 0.92rem; }
+
+.mermaid-box {
+  direction: ltr;
+  text-align: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.2rem 0;
+  break-inside: avoid;
+}
+.mermaid-fallback {
+  direction: ltr;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.card-title { font-weight: 800; color: var(--primary); font-size: 1.05rem; margin-bottom: 0.3rem; }
+.card-meta { font-size: 0.85rem; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; line-height: 1.95; }
+  p { margin: 0.75rem 0; }
+  li { margin: 0.45rem 0; line-height: 1.9; }
+  code { font-size: 0.82em; padding: 0.04rem 0.32rem; margin: 0 0.14rem; }
+  .topbar, .theme-btn { display: none !important; }
+  .container { max-width: 100%; margin: 0; padding: 0; border: none; box-shadow: none; }
+  pre, .codehilite {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.75rem 0.95rem !important;
+    margin: 1rem 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .mermaid-box { break-inside: avoid; padding: 0.6rem; }
+  .mermaid-box svg { max-width: 100% !important; max-height: 220mm !important; height: auto !important; }
+  .codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kr { color: #6d28d9 !important; }
+  .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #15803d !important; }
+  .codehilite .c, .codehilite .c1, .codehilite .cm { color: #64748b !important; }
+  .codehilite .nf, .codehilite .nb { color: #0369a1 !important; }
+  .codehilite .mi, .codehilite .mf, .codehilite .m { color: #b45309 !important; }
+  details { border: 1px solid #cbd5e1; break-inside: auto !important; }
+  details[open] > summary { margin-bottom: 0.4rem; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav">
+      <a href="00-index.html">🏠 الرئيسية</a>
+      <a href="practice.html">🧪 التدريبات (Practice)</a><a href="resources.html">📚 المصادر (Resources)</a>
+    </nav>
+    <button id="themeToggle" class="theme-btn" type="button">🌓 تبديل المظهر</button>
+  </header>
+  <main class="container">
+    <div class="toc-box"><h3>فهرس المحتويات (Table of Contents)</h3><div class="toc">
+<ul>
+<li><a dir="ltr" href="#part-1-real-world-backend-interview-questions-mcqs-tricky-gotchas" style="display:inline-block;">Part 1: Real-World Backend Interview Questions (MCQs &amp; Tricky Gotchas)</a></li>
+<li><a dir="ltr" href="#part-2-hands-on-net-code-review-challenge-ai-era-skill" style="display:inline-block;">Part 2: Hands-On .NET Code Review Challenge (AI-Era Skill!)</a></li>
+<li><a dir="ltr" href="#part-3-full-7-question-backend-job-interview-simulation-answer-out-loud" style="display:inline-block;">Part 3: Full 7-Question Backend Job Interview Simulation (Answer Out Loud!)</a></li>
+</ul>
+</div>
+</div>
+    <h1 id="backend-engineering-fundamentals-net-sql-server-practice-arena-job-market-mock-interview">Backend Engineering Fundamentals (.NET &amp; SQL Server) — Practice Arena &amp; Job-Market Mock Interview</h1>
+<blockquote>
+<p><strong>تغطية كاملة للوحدات السبع (<bdi dir="ltr">Units 01</bdi>–07)</strong> — اختبر نفسك في نفس الأسئلة التي يفشل فيها المرشحون في مقابلات سوق العمل الحقيقية!</p>
+</blockquote>
+<hr/>
+<h2 dir="ltr" id="part-1-real-world-backend-interview-questions-mcqs-tricky-gotchas" style="text-align: right;">Part 1: Real-World Backend Interview Questions (MCQs &amp; Tricky Gotchas)</h2>
+<h3 id="q1-unit-01-architecture-clean-architecture-application-infrastructure-sql-server-ef-core"><bdi dir="ltr">Q1</bdi> (<bdi dir="ltr">Unit 01</bdi> — <bdi dir="ltr">Architecture</bdi>): في <bdi dir="ltr">Clean Architecture</bdi>، من يعتمد على من بين طبقة الـ <code dir="ltr">Application</code> وطبقة الـ <code dir="ltr">Infrastructure</code> (<bdi dir="ltr">SQL Server / EF Core</bdi>)؟</h3>
+<ul>
+<li>A) <code dir="ltr">Application</code> تعتمد مباشرة على <code dir="ltr">Infrastructure</code>.</li>
+<li>B) <strong><code dir="ltr">Infrastructure</code> تعتمد على <code dir="ltr">Application</code></strong> (تُنفّذ الـ <bdi dir="ltr">Interfaces</bdi> المعرفة في <code dir="ltr">Application</code> تطبيقاً لـ <bdi dir="ltr">Dependency Inversion Principle</bdi>!).</li>
+<li>C) <code dir="ltr">Domain</code> تعتمد على <code dir="ltr">Infrastructure</code> و <code dir="ltr">API</code>.</li>
+<li><bdi dir="ltr">D</bdi>) لا توجد علاقة بينهما.</li>
+</ul>
+<details>
+<summary>اضغط لعرض الإجابة والشرح التفصيلي</summary>
+<p><strong>الإجابة الصحيحة: <bdi dir="ltr">B</bdi></strong></p>
+<ul>
+<li>في <bdi dir="ltr">Clean Architecture</bdi> تتجه كل الأسهم للداخل نحو الـ <bdi dir="ltr">Domain</bdi>؛ طبقة <code dir="ltr">Application</code> تعرّف <code dir="ltr">IAccountRepository</code> وطبقة <code dir="ltr">Infrastructure</code> تنفّذها بـ <bdi dir="ltr">SQL Server</bdi>، فيظل قلب النظام معزولاً وقابلاً للاختبار!</li>
+</ul>
+</details>
+<h3 id="q2-unit-02-http-get-apiadminreports-jwt-customer-admin-http-status-code-aspnet-core"><bdi dir="ltr">Q2</bdi> (<bdi dir="ltr">Unit 02</bdi> — <bdi dir="ltr">HTTP</bdi>): أرسل مستخدم طلب <code dir="ltr">GET /api/admin/reports</code> حاملاً <bdi dir="ltr">JWT</bdi> صالحاً ومصدّقاً لهويته، لكنه يملك دور <code dir="ltr">Customer</code> وليس <code dir="ltr">Admin</code>. أي <bdi dir="ltr">HTTP Status Code</bdi> يجب أن يرجعه <bdi dir="ltr">ASP.NET Core</bdi>؟</h3>
+<ul>
+<li>A) <code dir="ltr">401 Unauthorized</code></li>
+<li>B) <strong><code dir="ltr">403 Forbidden</code></strong></li>
+<li>C) <code dir="ltr">400 Bad Request</code></li>
+<li>D) <code dir="ltr">200 OK</code> مع <code dir="ltr">{ "error": "no access" }</code></li>
+</ul>
+<details>
+<summary>اضغط لعرض الإجابة والشرح التفصيلي</summary>
+<p><strong>الإجابة الصحيحة: <bdi dir="ltr">B</bdi> (<code dir="ltr">403 Forbidden</code>)</strong></p>
+<ul>
+<li><code dir="ltr">401</code> تعني فشل <strong>Authentication</strong> (لا نعرف من أنت)، بينما <code dir="ltr">403</code> تعني فشل <strong>Authorization</strong> (نعرف من أنت ولكن ليس لديك الصلاحية!).</li>
+</ul>
+</details>
+<h3 id="q3-unit-03-db-internals-tricky-gotcha-email-sql-server-varchar100-non-clustered-index-ef-core-where-uemail-email-isunicodefalse-index-seek-index-scan"><bdi dir="ltr">Q3</bdi> (<bdi dir="ltr">Unit 03</bdi> — <bdi dir="ltr">DB Internals</bdi> — <bdi dir="ltr">Tricky Gotcha</bdi>): عمود <code dir="ltr">Email</code> في <bdi dir="ltr">SQL Server</bdi> نوعه <code dir="ltr">VARCHAR(100)</code> وعليه <bdi dir="ltr">Non-Clustered Index</bdi>، وكود <bdi dir="ltr">EF Core</bdi> يبحث عنه بـ <code dir="ltr">WHERE u.Email == email</code> بدون <code dir="ltr">.IsUnicode(false)</code>. لماذا تحوّل الـ <code dir="ltr">Index Seek</code> إلى <code dir="ltr">Index Scan</code>؟</h3>
+<ul>
+<li><bdi dir="ltr">A</bdi>) لأن الـ <bdi dir="ltr">Index</bdi> قديم ويحتاج <bdi dir="ltr">Rebuild.</bdi></li>
+<li><bdi dir="ltr">B</bdi>) لأن <bdi dir="ltr">C#</bdi> <code dir="ltr">string</code> يُرسل افتراضياً كـ <strong><code dir="ltr">NVARCHAR</code></strong>، وبسبب أسبقية الأنواع في <bdi dir="ltr">SQL Server</bdi> يحدث <strong><code dir="ltr">CONVERT_IMPLICIT</code></strong> على عمود الجدول فيلغي الـ <code dir="ltr">Index Seek</code>!</li>
+<li><bdi dir="ltr">C</bdi>) لأن <code dir="ltr">VARCHAR</code> لا يدعم الـ <bdi dir="ltr">Indexes.</bdi></li>
+<li><bdi dir="ltr">D</bdi>) لأن <code dir="ltr">Email</code> فيه علامة <code dir="ltr">@</code>.</li>
+</ul>
+<details>
+<summary>اضغط لعرض الإجابة والشرح التفصيلي</summary>
+<p><strong>الإجابة الصحيحة: <bdi dir="ltr">B</bdi></strong></p>
+<ul>
+<li>طابق دائماً نوع الـ <bdi dir="ltr">Parameter</bdi> في .<bdi dir="ltr">NET</bdi> مع نوع العمود في <bdi dir="ltr">SQL Server</bdi> (استخدم <code dir="ltr">.IsUnicode(false)</code> في <bdi dir="ltr">EF Core</bdi> أو <code dir="ltr">SqlDbType.VarChar</code> في <bdi dir="ltr">ADO.NET</bdi>).</li>
+</ul>
+</details>
+<h3 id="q4-unit-04-authnauthz-jwt-jws"><bdi dir="ltr">Q4</bdi> (<bdi dir="ltr">Unit 04</bdi> — <bdi dir="ltr">AuthN/AuthZ</bdi>): أي من الجمل التالية <strong>صحيحة تماماً</strong> عن الـ <bdi dir="ltr">JWT</bdi> القياسي (<code dir="ltr">JWS</code>)؟</h3>
+<ul>
+<li><bdi dir="ltr">A</bdi>) الـ <bdi dir="ltr">Payload</bdi> مشفّر تماماً ولا يستطيع أحد قراءته غير السيرفر.</li>
+<li><bdi dir="ltr">B</bdi>) الـ <bdi dir="ltr">Payload</bdi> مُرمّز بـ <strong><bdi dir="ltr">Base64Url</bdi> فقط (مقروء لأي شخص!)</strong>، لكن الـ <strong>Signature</strong> تمنع التلاعب بمحتواه دون امتلاك مفتاح التوقيع.</li>
+<li><bdi dir="ltr">C</bdi>) يمكن إلغاء <bdi dir="ltr">JWT</bdi> فوراً بمجرد حذفه من <code dir="ltr">localStorage</code> حتى لو نسخه مهاجم.</li>
+<li><bdi dir="ltr">D</bdi>) لا يحتاج <bdi dir="ltr">HTTPS</bdi> لأنه موقّع.</li>
+</ul>
+<details>
+<summary>اضغط لعرض الإجابة والشرح التفصيلي</summary>
+<p><strong>الإجابة الصحيحة: <bdi dir="ltr">B</bdi></strong></p>
+<ul>
+<li>لا تضع أبداً أسراراً أو كلمات مرور داخل <bdi dir="ltr">JWT Payload</bdi>، واجعل <bdi dir="ltr">Access Token</bdi> قصير العمر (<code dir="ltr">5–15m</code>) مع <bdi dir="ltr">Rotating Refresh Token</bdi>!</li>
+</ul>
+</details>
+<h3 id="q5-unit-05-error-handling-throw-throw-ex-catch-exception-ex-c"><bdi dir="ltr">Q5</bdi> (<bdi dir="ltr">Unit 05</bdi> — <bdi dir="ltr">Error Handling</bdi>): ما الفرق العملي بين <code dir="ltr">throw;</code> و <code dir="ltr">throw ex;</code> داخل بلوك <code dir="ltr">catch (Exception ex)</code> في <bdi dir="ltr">C#</bdi>؟</h3>
+<ul>
+<li><bdi dir="ltr">A</bdi>) لا يوجد أي فرق.</li>
+<li>B) <strong><code dir="ltr">throw;</code> تحافظ على الـ <bdi dir="ltr">Original Stack Trace</bdi> كاملاً</strong>، بينما <code dir="ltr">throw ex;</code> تصفّره وتخفي السطر الحقيقي الذي وقع فيه الخطأ!</li>
+<li>C) <code dir="ltr">throw ex;</code> أسرع.</li>
+<li>D) <code dir="ltr">throw;</code> توقف الـ <bdi dir="ltr">Global Exception Handler.</bdi></li>
+</ul>
+<details>
+<summary>اضغط لعرض الإجابة والشرح التفصيلي</summary>
+<p><strong>الإجابة الصحيحة: <bdi dir="ltr">B</bdi></strong></p>
+<ul>
+<li>استخدم <code dir="ltr">throw;</code> دائماً عند إعادة رمي الاستثناءات في <bdi dir="ltr">C#</bdi>!</li>
+</ul>
+</details>
+<h3 id="q6-unit-06-sync-vs-async-tricky-gotcha-aspnet-core-var-orders-_servicegetordersasyncresult-controller-500"><bdi dir="ltr">Q6</bdi> (<bdi dir="ltr">Unit 06</bdi> — <bdi dir="ltr">Sync vs Async</bdi> — <bdi dir="ltr">Tricky Gotcha</bdi>): مطور <bdi dir="ltr">ASP.NET Core</bdi> استدعى <code dir="ltr">var orders = _service.GetOrdersAsync().Result;</code> داخل <bdi dir="ltr">Controller.</bdi> ما الخطر الرئيسي لهذا السطر تحت ضغط 500 مستخدم متزامن؟</h3>
+<ul>
+<li><bdi dir="ltr">A</bdi>) لا يوجد خطر طالما الاستعلام يرجع في 50<bdi dir="ltr">ms.</bdi></li>
+<li>B) <strong>Sync-over-Async:</strong> يحجز <bdi dir="ltr">Thread</bdi> من الـ <bdi dir="ltr">Thread Pool</bdi> عاطلاً أثناء انتظار <bdi dir="ltr">I/O</bdi>، مما يسبب <strong>Thread Pool Starvation</strong> وتوقف استجابة السيرفر!</li>
+<li><bdi dir="ltr">C</bdi>) يجعل استعلام <bdi dir="ltr">SQL</bdi> يضاعف الصفوف.</li>
+<li><bdi dir="ltr">D</bdi>) يسبب <code dir="ltr">NullReferenceException</code>.</li>
+</ul>
+<details>
+<summary>اضغط لعرض الإجابة والشرح التفصيلي</summary>
+<p><strong>الإجابة الصحيحة: <bdi dir="ltr">B</bdi></strong></p>
+<ul>
+<li>التزم دائماً بـ <strong><code dir="ltr">Async All the Way</code></strong> مع تمرير <code dir="ltr">CancellationToken</code>.</li>
+</ul>
+</details>
+<h3 id="q7-unit-07-solid-di-appdbcontext-scoped-constructor-addsingletonreportcacheservice"><bdi dir="ltr">Q7</bdi> (<bdi dir="ltr">Unit 07</bdi> — <bdi dir="ltr">SOLID</bdi> &amp; <bdi dir="ltr">DI</bdi>): قمت بتسجيل <code dir="ltr">AppDbContext</code> كـ <code dir="ltr">Scoped</code> (الافتراضي) ثم حقنته في <bdi dir="ltr">Constructor</bdi> لخدمة مسجّلة كـ <code dir="ltr">AddSingleton&lt;ReportCacheService&gt;()</code>. ماذا تسمى هذه المشكلة وما نتيجتها؟</h3>
+<ul>
+<li><bdi dir="ltr">A</bdi>) <bdi dir="ltr">Dependency Inversion</bdi> — وممتازة للأداء.</li>
+<li>B) <strong>Captive Dependency:</strong> يُحبس الـ <code dir="ltr">DbContext</code> طوال عمر التطبيق داخل الـ <bdi dir="ltr">Singleton</bdi> ويتشاركه كل المستخدمين معاً مما يدمر التزامن والبيانات!</li>
+<li>C) Open/Closed Violation.</li>
+<li>D) Garbage Collection Optimization.</li>
+</ul>
+<details>
+<summary>اضغط لعرض الإجابة والشرح التفصيلي</summary>
+<p><strong>الإجابة الصحيحة: <bdi dir="ltr">B</bdi></strong></p>
+<ul>
+<li>لا تحقن <code dir="ltr">Scoped</code> داخل <code dir="ltr">Singleton</code> أبداً! استخدم <code dir="ltr">IServiceScopeFactory</code> داخل الـ <bdi dir="ltr">Singleton</bdi> أو غيّر الخدمة إلى <code dir="ltr">Scoped</code>.</li>
+</ul>
+</details>
+<hr/>
+<h2 dir="ltr" id="part-2-hands-on-net-code-review-challenge-ai-era-skill" style="text-align: right;">Part 2: Hands-On .NET Code Review Challenge (AI-Era Skill!)</h2>
+<h3 dir="ltr" id="challenge-spot-all-5-production-bugs-in-this-ai-generated-aspnet-core-endpoint" style="text-align: right;">Challenge: Spot ALL 5 Production Bugs in This AI-Generated ASP.NET Core Endpoint!</h3>
+<p>تخيل أن أداة <bdi dir="ltr">AI</bdi> ولّدت لك هذا الـ <bdi dir="ltr">Endpoint</bdi>؛ استخرج <strong>الأخطاء الخمسة الكارثية</strong> فيه قبل دمجه في الإنتاج:</p>
+<div class="codehilite"><pre dir="ltr"><span></span><code dir="ltr"><span class="na">[Authorize]</span>
+<span class="na">[HttpGet("/api/orders/cancel/{orderId}")]</span>
+<span class="k">public</span><span class="w"> </span><span class="n">IActionResult</span><span class="w"> </span><span class="nf">CancelOrder</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">orderId</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">try</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">var</span><span class="w"> </span><span class="n">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_db</span><span class="p">.</span><span class="n">Orders</span><span class="p">.</span><span class="n">FindAsync</span><span class="p">(</span><span class="n">orderId</span><span class="p">).</span><span class="n">Result</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">order</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="k">null</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Ok</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">success</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">,</span><span class="w"> </span><span class="n">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Not found"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">        </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">tx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">_db</span><span class="p">.</span><span class="n">Database</span><span class="p">.</span><span class="n">BeginTransaction</span><span class="p">();</span>
+<span class="w">        </span><span class="n">order</span><span class="p">.</span><span class="n">Status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Cancelled"</span><span class="p">;</span>
+<span class="w">        </span><span class="n">_db</span><span class="p">.</span><span class="n">SaveChanges</span><span class="p">();</span>
+<span class="w">        </span><span class="n">_emailClient</span><span class="p">.</span><span class="n">SendEmailAsync</span><span class="p">(</span><span class="n">order</span><span class="p">.</span><span class="n">CustomerEmail</span><span class="p">,</span><span class="w"> </span><span class="s">"Cancelled"</span><span class="p">).</span><span class="n">Wait</span><span class="p">();</span>
+<span class="w">        </span><span class="n">tx</span><span class="p">.</span><span class="n">Commit</span><span class="p">();</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nf">Ok</span><span class="p">(</span><span class="n">order</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nf">StatusCode</span><span class="p">(</span><span class="mi">500</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ex</span><span class="p">.</span><span class="n">Message</span><span class="p">,</span><span class="w"> </span><span class="n">stack</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ex</span><span class="p">.</span><span class="n">StackTrace</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<details>
+<summary>اضغط لعرض الحل الكامل (الأخطاء الخمسة + الإصلاح الاحترافي)</summary>
+<ol>
+<li><strong>خطأ <bdi dir="ltr">HTTP Method</bdi> (<bdi dir="ltr">Unit 02</bdi>):</strong> استخدام <code dir="ltr">[HttpGet]</code> لعملية تعدّل حالة قاعدة البيانات! يجب أن تكون <code dir="ltr">[HttpPost]</code> أو <code dir="ltr">[HttpPatch]</code>.</li>
+<li><strong>ثغرة أمان <bdi dir="ltr">IDOR</bdi> (<bdi dir="ltr">Unit 04</bdi>):</strong> غياب التحقق من ملكية الطلب (<code dir="ltr">order.OwnerUserId == currentUserId</code>) — أي مستخدم يستطيع إلغاء طلبات غيره!</li>
+<li><strong>كارثة <bdi dir="ltr">Sync-over-Async</bdi> (<bdi dir="ltr">Unit 06</bdi>):</strong> استخدام <code dir="ltr">.Result</code> و <code dir="ltr">.Wait()</code> بدون <code dir="ltr">async Task&lt;IActionResult&gt;</code> وبدون <code dir="ltr">CancellationToken</code>!</li>
+<li><strong>كارثة <bdi dir="ltr">DB Transaction</bdi> (<bdi dir="ltr">Unit 03</bdi>):</strong> استدعاء إرسال الإيميل الشبكي (<code dir="ltr">_emailClient.SendEmailAsync</code>) <strong>داخل</strong> <bdi dir="ltr">Database Transaction</bdi> مفتوحة (يحتجز الـ <bdi dir="ltr">Locks</bdi>!)؛ كما يرجّع <bdi dir="ltr">Entity</bdi> مباشرة بدون <bdi dir="ltr">DTO</bdi>!</li>
+<li><strong>كارثة <bdi dir="ltr">Error Handling</bdi> (<bdi dir="ltr">Unit 05</bdi>):</strong> إرجاع <code dir="ltr">200 OK</code> عند عدم وجود الطلب (يجب <code dir="ltr">404 Not Found</code>)، وتسريب <code dir="ltr">ex.Message</code> و <code dir="ltr">ex.StackTrace</code> للمستخدم في <code dir="ltr">500</code> (يجب <code dir="ltr">IExceptionHandler</code> + <code dir="ltr">ProblemDetails</code>)!</li>
+</ol>
+</details>
+<hr/>
+<h2 dir="ltr" id="part-3-full-7-question-backend-job-interview-simulation-answer-out-loud" style="text-align: right;">Part 3: Full 7-Question Backend Job Interview Simulation (Answer Out Loud!)</h2>
+<ol>
+<li><strong>(Architecture):</strong> إيه الفرق بين <bdi dir="ltr">N-Tier</bdi> و <bdi dir="ltr">Clean Architecture</bdi> و <bdi dir="ltr">Modular Monolith</bdi>، وإيه مسؤولية الـ <bdi dir="ltr">Controller</bdi> مقابل الـ <bdi dir="ltr">Domain</bdi>؟</li>
+<li><strong>(HTTP):</strong> اشرح رحلة الـ <bdi dir="ltr">HTTP Request</bdi> بالتفصيل، والفرق بين <code dir="ltr">PUT</code> و <code dir="ltr">PATCH</code> و <code dir="ltr">POST</code>، وكيف تجعل <code dir="ltr">POST /api/payments</code> <bdi dir="ltr">Idempotent</bdi>؟</li>
+<li><strong>(Database):</strong> إزاي الـ <bdi dir="ltr">B-Tree Index</bdi> بيشتغل، إيه اللي بيكسر الـ <bdi dir="ltr">SARGability</bdi> من كود <bdi dir="ltr">EF Core</bdi>، وإمتى نفتح <bdi dir="ltr">Explicit Transaction</bdi>؟</li>
+<li><strong>(Security):</strong> إيه الفرق بين <bdi dir="ltr">Authentication</bdi> و <bdi dir="ltr">Authorization</bdi>، وليه بنستخدم <bdi dir="ltr">Short-Lived Access Token + Rotating Refresh Token</bdi>، وإزاي تمنع <bdi dir="ltr">IDOR</bdi>؟</li>
+<li><strong>(Errors):</strong> إزاي بتصمّم <bdi dir="ltr">Global Error Handling</bdi> بـ <code dir="ltr">IExceptionHandler</code> و <code dir="ltr">ProblemDetails</code>، وإمتى تستخدم <code dir="ltr">Result&lt;T&gt;</code> بدل <code dir="ltr">Exception</code>؟</li>
+<li><strong>(Async):</strong> ليه <code dir="ltr">async/await</code> مهم في <bdi dir="ltr">ASP.NET Core</bdi> رغم إنه ما بيسرّعش استعلام <bdi dir="ltr">SQL</bdi> الواحد، وإيه خطر <code dir="ltr">.Result</code> و <code dir="ltr">async void</code>؟</li>
+<li><strong>(Clean Code &amp; AI Era):</strong> اشرح أعمار الـ <bdi dir="ltr">DI</bdi> الثلاثة ومشكلة <bdi dir="ltr">Captive Dependency</bdi>، وإزاي بتراجع كود مولّد بالـ <bdi dir="ltr">AI</bdi> قبل ما تقبله في <bdi dir="ltr">Production</bdi>؟</li>
+</ol>
+  </main>
+  <script>
+(function() {
+  const saved = localStorage.getItem('sg-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      localStorage.setItem('sg-theme', cur);
+    });
+  }
+})();
+</script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>
